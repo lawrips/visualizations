@@ -224,7 +224,7 @@ function playback(){
  $('#play').ariaLabel=playing?'Pause':'Play';icon('play',playing?'pause':'play')
 }
 for(const id of ['rain','full','in','out','locals','close'])icon(id);
-icon('audio');playback();
+icon('audio','mute');playback();
 $('#play').onclick=()=>{playing=!playing;playback()};
 $('#speed').onclick=()=>{rate=rate===1?10:rate===10?60:1;$('#speed').textContent=rate+'×'};
 $('#rain').onclick=()=>{$('#rain').ariaPressed=String(wet=!wet)};
@@ -288,22 +288,15 @@ function ambience(){
  }
  rainVolume=band(2650);rumble=band(145)
 }
-function startAudio(){
- if($('#audio').ariaPressed!=='true'||!window.AudioContext)return;
- if(!sound)ambience();
- if(sound.state!=='running')sound.resume();
- if(following===2)loadPiano()
-}
-// Browsers may hold the context suspended until a trusted interaction.
-startAudio();
-for(const type of ['pointerdown','keydown','click'])window.addEventListener(type,event=>{
- if(!$('#audio').contains(event.target)&&sound?.state!=='running')startAudio()
-},true);
 $('#audio').onclick=()=>{
+ if(!window.AudioContext)return;
  const enabled=$('#audio').ariaPressed!=='true';
  $('#audio').ariaPressed=String(enabled);icon('audio',enabled?'audio':'mute');
- if(enabled)startAudio();
- else{stopKeys();sound?.suspend()}
+ if(enabled){
+  if(!sound)ambience();
+  sound.resume();
+  if(following===2)loadPiano()
+ }else{stopKeys();sound.suspend()}
 };
 let last=0,stillFrame;
 function animate(now){
