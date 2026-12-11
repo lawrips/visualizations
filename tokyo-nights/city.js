@@ -1,7 +1,7 @@
 'use strict';
 const W=2160,H=960,M=W/2, PI=Math.PI, {sin,cos,floor,abs,min,max}=Math;
 const $=q=>document.querySelector(q), screenCanvas=$('canvas'), screenCtx=screenCanvas.getContext('2d');
-let c,seed,day=0,dusk=0,wet=true;
+let c,seed,day=0,dusk=0,wet=false;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 function pick(a){return a[floor(rand()*a.length)]}
 function mix(a,b,t=day){

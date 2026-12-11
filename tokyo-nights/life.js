@@ -6,8 +6,9 @@ const apartments=[];
 let following=null,people=[],focusX=M,focusY=H/2,zoom=1,scale=1,vw,vh,dpr;
 const clamp=(x,a,b)=>min(max(x,a),b);
 function person(p){
+ if(locals[p.id])return streetLocal(p);
  const {x,y,id,dir}=p;
- const color=locals[id]?.color||umbrellas[id%8],coat=locals[id]?.color||['#e65747','#25335b','#dcd4bf','#2e4871','#c88247','#132238'][id%6];
+ const color=umbrellas[id%8],coat=['#e65747','#25335b','#dcd4bf','#2e4871','#c88247','#132238'][id%6];
  const stride=p.still?0:sin(t*8+id)*5;
  at(x,y);c.scale(dir,1);
  oval(0,0,11,3,'#0e0c26aa');
@@ -24,7 +25,6 @@ function person(p){
  rect(-6,-27,2,14,'#ffffff4a');rect(-6,-25,5,10,ink);
  oval(1,-32,5,6,'#e6a477');oval(-1,-34,5.5,5,ink);rect(-6,-33,5,id%2?5:10,ink);
  line(3,-25,6,-20,coat,4);
- if(id===0)cameraProp(p);
  if(wet&&!p.still){
   rect(6,-41,1,22,'#251936');rect(5,-23,3,3,gold);
   rect(2,-52,2,5,ink);
@@ -139,6 +139,11 @@ function scenery(){
   // Use the foreground buffer as scratch space before drawing the roofs.
   near=layer(near);c.drawImage(front,0,0,W,H);
   c=front.getContext('2d');reflections(near)
+ }else if(day<1){
+  for(const x of [200,440,550,680,880,1245,1440,1590,1820,2030]){
+   at(x,street(x)-48,-.18);c.scale(1,.63);
+   glow(0,0,130,x===1440?'#5ed5ff':'#ff6539',.32*(1-day));end()
+  }
  }
  near=layer(near);foreground()
 }
@@ -165,10 +170,11 @@ function neighborhood(){
  c.globalAlpha=1
 }
 function render(dt){
+ scenery();
  if(following!==null&&elapsed>=4.15){
   c=screenCtx;storyScene();return
  }
- scenery();pedestrians();
+ pedestrians();
  const actor=people.find(p=>p.id===following);
  if(actor)trackActor(actor);
  scale=max(vw/W,vh/H)*zoom;
@@ -218,7 +224,7 @@ function playback(){
  $('#play').ariaLabel=playing?'Pause':'Play';icon('play',playing?'pause':'play')
 }
 for(const id of ['rain','full','in','out','locals','close'])icon(id);
-icon('audio','mute');playback();
+icon('audio');playback();
 $('#play').onclick=()=>{playing=!playing;playback()};
 $('#speed').onclick=()=>{rate=rate===1?10:rate===10?60:1;$('#speed').textContent=rate+'×'};
 $('#rain').onclick=()=>{$('#rain').ariaPressed=String(wet=!wet)};
@@ -272,6 +278,7 @@ let sound,rainVolume,rumble;
 function ambience(){
  sound=new AudioContext();
  const noise=sound.createBuffer(1,sound.sampleRate*3,sound.sampleRate);
+ noiseBuffer=noise;roomAudio();
  const data=noise.getChannelData(0);
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  function band(freq){
@@ -281,11 +288,22 @@ function ambience(){
  }
  rainVolume=band(2650);rumble=band(145)
 }
-$('#audio').onclick=async()=>{
+function startAudio(){
+ if($('#audio').ariaPressed!=='true'||!window.AudioContext)return;
  if(!sound)ambience();
+ if(sound.state!=='running')sound.resume();
+ if(following===2)loadPiano()
+}
+// Browsers may hold the context suspended until a trusted interaction.
+startAudio();
+for(const type of ['pointerdown','keydown','click'])window.addEventListener(type,event=>{
+ if(!$('#audio').contains(event.target)&&sound?.state!=='running')startAudio()
+},true);
+$('#audio').onclick=()=>{
  const enabled=$('#audio').ariaPressed!=='true';
- if(enabled)await sound.resume();else await sound.suspend();
- $('#audio').ariaPressed=String(enabled);icon('audio',enabled?'audio':'mute')
+ $('#audio').ariaPressed=String(enabled);icon('audio',enabled?'audio':'mute');
+ if(enabled)startAudio();
+ else{stopKeys();sound?.suspend()}
 };
 let last=0,stillFrame;
 function animate(now){
@@ -294,7 +312,10 @@ function animate(now){
  const touring=following!==null;
  const running=touring?!storyPaused:playing;
  if(running){
-  if(touring)elapsed+=dt;
+  if(touring){
+   if(following===1&&elapsed<2.86&&elapsed+dt>=2.86)bell(1175,.032);
+   elapsed+=dt
+  }
   else minutes=(minutes+dt*.42*rate)%1440;
   t+=dt
  }
@@ -302,8 +323,9 @@ function animate(now){
  const frame=running?null:[vw,vh,minutes,wet,following,zoom,focusX.toFixed(2),focusY.toFixed(2),t,elapsed].join('/');
  if(running||frame!==stillFrame)render(dt);
  stillFrame=frame;
- if(sound&&sound.state==='running'){
+ if(sound&&sound.state==='running'&&$('#audio').ariaPressed==='true'){
   const trainX=(t*115)%(W+1450)-610;
+  streetSound(trainX);
   const outside=touring?1-ease(3,4,elapsed)*.85:1;
   rainVolume.setTargetAtTime((wet?.078:.008)*outside,sound.currentTime,.25);
   rumble.setTargetAtTime((late()?.04:.1+.39*max(0,1-abs(trainX-focusX)/810))*outside,sound.currentTime,.2);

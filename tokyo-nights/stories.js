@@ -26,10 +26,13 @@ function setupStories(){
 }
 function pauseTour(){
  storyPaused=!storyPaused;
+ if(storyPaused)stopKeys();
  $('#pauseStory').ariaLabel=storyPaused?'Resume story':'Pause story';
  icon('pauseStory',storyPaused?'play':'pause')
 }
 function follow(id){
+ if(following===2)stopKeys();
+ if(id===2)loadPiano();
  story.hidden=true;
  $('#details').hidden=$('#back').hidden=id===null;
  document.body.classList.toggle('tour',id!==null);
@@ -95,10 +98,13 @@ function storyScene(actor){
  const reveal=ease(3.45,4.15,elapsed);
  c.save();c.setTransform(dpr,0,0,dpr,0,0);
  c.globalAlpha=reveal;
- if(following===0)photograph(elapsed-3.45);
+ if(following===0){
+  if(elapsed<5.65)closeUp(elapsed-3.45);
+  else photograph(elapsed-5.65)
+ }
  else{
   rect(0,0,vw,vh,following===1?'#401827':'#100d2c');
-  const size=min(vw/423,vh/525)*(1.12-.12*ease(3.45,5.1,elapsed));
+  const size=min(vw/377,vh/485)*(1.08-.08*ease(3.45,5.1,elapsed));
   c.translate(vw/2,vh*.48);c.scale(size,size);
   if(following===1)bakery(elapsed-3.45);
   else jazz(elapsed-3.45)
@@ -120,7 +126,7 @@ function photograph(u){
   if(u>=snap){
    photo=document.createElement('canvas');photo.width=photo.height=Math.round(size*dpr);
    photo.getContext('2d').drawImage(screenCanvas,(vw-size)*.5*dpr,(vh*.48-size/2)*dpr,size*dpr,size*dpr,0,0,photo.width,photo.height);
-   tone(1100,.04,.04);tone(680,.07,.05)
+   shutter()
   }
  }
  if(!photo){
@@ -143,12 +149,4 @@ function photograph(u){
  c.globalAlpha=ease(snap+.35,snap+2.3,u);c.drawImage(photo,-s*.5,-s*.53,s,s);
  text('東京   /   '+$('time').textContent+'     —   Nao',0,s*.532,s*.048,'#41283c','serif');end();
  c.globalAlpha=1-ease(snap,snap+.42,u);rect(0,0,vw,vh,'#fffbed')
-}
-function tone(hz,volume,duration){
- if(sound?.state!=='running')return;
- const osc=sound.createOscillator(),gain=sound.createGain(),now=sound.currentTime;
- osc.type='triangle';osc.frequency.value=hz;
- gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(volume,now+.012);
- gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
- osc.connect(gain).connect(sound.destination);osc.start();osc.stop(now+duration)
 }
