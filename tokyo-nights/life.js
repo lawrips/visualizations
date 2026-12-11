@@ -232,7 +232,7 @@ setupStories();
 $('#full').hidden=!document.fullscreenEnabled;
 if(!document.fullscreenEnabled)$('#full').style.display='none';
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-function magnify(k){zoom=clamp(zoom*k,1,3.6)}
+function magnify(k){returnView=null;zoom=clamp(zoom*k,1,3.6)}
 $('#in').onclick=()=>magnify(1.3);$('#out').onclick=()=>magnify(1/1.3);
 slider.oninput=()=>{minutes=+slider.value;clock()};
 function clock(){
@@ -242,6 +242,7 @@ function clock(){
 let pointers=new Map(),moved=false,start;
 function span(){const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 screenCanvas.onpointerdown=e=>{
+ returnView=null;
  screenCanvas.setPointerCapture(e.pointerId);
  if(!pointers.size){start=e;moved=false}
  pointers.set(e.pointerId,e)
@@ -300,6 +301,7 @@ $('#audio').onclick=()=>{
 };
 let last=0,stillFrame;
 function animate(now){
+ if(returnView)zoomHome(now);
  const dt=min(.08,(now-last)/1000);last=now;
  const prev=floor(minutes);
  const touring=following!==null;

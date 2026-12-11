@@ -4,7 +4,7 @@ const locals=[
  {name:'Haru',job:'Baker',x:545,color:'#ffb952',path:'M4 19v-7C-3 1 27 1 20 12v7ZM9 6l1 4M14 6l1 4'},
  {name:'Ren',job:'Jazz pianist',x:1595,color:'#ad9bff',path:'M8 17V6l12-3v12M8 10l12-3M8 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0'}
 ];
-let elapsed=0,storyPaused=false,streetView,departure,photo,lastBeat;
+let elapsed=0,storyPaused=false,streetView,departure,photo,lastBeat,returnView;
 function ease(a,b,v){
  const u=clamp((v-a)/(b-a),0,1);
  return u*u*(3-2*u)
@@ -19,7 +19,13 @@ function setupStories(){
  $('#locals').onclick=()=>story.hidden=!story.hidden;
  $('#close').onclick=()=>story.hidden=true;
  $('#back').onclick=()=>follow(null);
- $('#next').onclick=()=>follow((following+1)%locals.length);
+ $('#next').onclick=()=>{
+  const next=(following+1)%locals.length;
+  if(next!==streetView.first)return follow(next);
+  const start={focusX,focusY,zoom,time:performance.now()};
+  follow(null);
+  returnView=start
+ };
  $('#replay').onclick=()=>follow(following);
  $('#pauseStory').onclick=pauseTour;
  icon('replay')
@@ -31,13 +37,14 @@ function pauseTour(){
  icon('pauseStory',storyPaused?'play':'pause')
 }
 function follow(id){
+ returnView=null;
  if(following===2)stopKeys();
  if(id===2)loadPiano();
  story.hidden=true;
  $('#details').hidden=$('#back').hidden=id===null;
  document.body.classList.toggle('tour',id!==null);
  document.body.classList.toggle('club',id===2);
- if(following===null)streetView={focusX,focusY,zoom};
+ if(following===null)streetView={focusX,focusY,zoom,first:id};
  else ({focusX,focusY,zoom}=streetView);
  following=id;elapsed=0;photo=null;lastBeat=-1;
  if(id===null)return;
@@ -45,6 +52,13 @@ function follow(id){
  $('#details h2').textContent=locals[id].name;
  $('#details small').textContent=locals[id].job;
  storyPaused=true;pauseTour()
+}
+function zoomHome(now){
+ const a=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1-ease(0,900,now-returnView.time);
+ focusX=M+(returnView.focusX-M)*a;
+ focusY=H/2+(returnView.focusY-H/2)*a;
+ zoom=1+(returnView.zoom-1)*a;
+ if(!a)returnView=null
 }
 function offset(id,now){
  return (id===1?1:-1)*(104+39*sin(now*.48+id))
