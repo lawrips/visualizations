@@ -42,14 +42,28 @@ input{position:absolute;appearance:none;cursor:pointer;background:none;width:100
 input::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:white;box-shadow:0 0 9px #ff996e}
 #zoom{padding:3px}
 #zoom i{height:16px;border-right:1px solid #fff3}
-article.glass{bottom:calc(var(--gap) + env(safe-area-inset-bottom) + 78px);left:var(--gap);width:min(315px,100vw - 32px);display:block;border-radius:20px;padding:19px 22px 16px;background:#16132bed}
-article[hidden]{display:none!important}
+[hidden],body.tour :is(header,footer,#rain,#full){display:none!important}
+article.glass{bottom:calc(var(--gap) + env(safe-area-inset-bottom) + 70px);left:var(--gap);width:min(330px,100vw - 32px);display:block;border-radius:22px;padding:20px;background:#16132bf5}
 article small{color:#ff9588}
-h2{font:26px Georgia,serif;margin:6px 0}
-p{line-height:1.5;margin:6px 0 10px}
-#close{position:absolute;top:3px;right:4px}
-#next{font-size:13px;height:30px}
-article.glass.above{top:calc(var(--gap) + env(safe-area-inset-top) + 94px);bottom:auto}
+#close{position:absolute;top:6px;right:8px}
+#cast{margin:14px -7px -8px}
+#cast button{width:100%;justify-content:start;border-radius:14px;height:64px;padding:5px 10px;gap:15px;text-align:left;font-size:16px}
+#cast button:after{content:'→';margin-left:auto}
+#cast span:last-child{display:grid;gap:3px}
+#cast em{font:13px system-ui;color:#d8ccca}
+#cast .badge{display:grid;place-items:center;width:40px;height:40px;background:#ffffff12;border-radius:50%}
+#back,#details{position:fixed;z-index:1}
+#back{left:var(--gap);top:calc(var(--gap) + env(safe-area-inset-top));padding:0 18px}
+#details{bottom:calc(var(--gap) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(470px,100vw - 24px);padding:10px 13px 10px 22px;gap:6px;background:#171327e6}
+#details div{margin-right:auto}
+h2{font:25px Georgia,serif;margin:0 0 1px}
+#details small{color:#ffb49d;letter-spacing:.1em;font-size:10px}
+#next{background:var(--paper);color:#20172b;font-weight:600;padding:0 15px}
+body.tour canvas{cursor:default}
+body.club #audio[aria-pressed=false]{width:auto;padding:0 16px}
+body.club #audio[aria-pressed=false]:after{content:"Hear Ren play";font-size:13px}
+@media(max-width:390px){#details{padding:8px 9px 8px 16px;gap:0}#next{padding:0 10px}}
+@media(max-height:500px){article.glass{bottom:8px;z-index:3}#details{padding-block:4px}body.tour{--gap:9px}}
 @media(max-width:800px){
 #panel{position:relative;transform:none;left:0;width:100%;order:3;gap:10px}
 footer{flex-wrap:wrap;gap:12px}
@@ -57,7 +71,7 @@ footer{flex-wrap:wrap;gap:12px}
 #zoom{padding:0}
 aside{gap:6px}
 aside button{width:39px;height:39px;min-width:0}
-article.glass{bottom:calc(var(--gap) + env(safe-area-inset-bottom) + 124px)}
+@media(min-height:501px){article.glass{bottom:calc(var(--gap) + env(safe-area-inset-bottom) + 124px)}}
 header small{font-size:9px;gap:7px}
 }
 @media(max-width:365px){h1{font-size:29px}aside{gap:3px}}
@@ -71,9 +85,16 @@ header small{font-size:9px;gap:7px}
 <button class="glass" id="audio" aria-label="Ambient sound" aria-pressed="false"></button>
 <button class="glass" id="full" aria-label="Full screen"></button>
 </aside>
-<article class="glass" hidden aria-label="Following a local" data-pc-anchor="story">
-<button id="close" aria-label="Stop following"></button><small>Following</small><h2></h2><p></p><button id="next">Next local →</button>
+<article class="glass" hidden aria-label="Meet a local" data-pc-anchor="story">
+<button id="close" aria-label="Close locals"></button><small>Who will you follow?</small><div id="cast"></div>
 </article>
+<button class="glass" id="back" data-pc-anchor="return" hidden>← Back to Tokyo</button>
+<section class="glass" id="details" hidden aria-label="Story controls" data-pc-anchor="story-controls">
+<div><h2></h2><small></small></div>
+<button id="pauseStory" aria-label="Pause story"></button>
+<button id="replay" aria-label="Replay story"></button>
+<button id="next">Next →</button>
+</section>
 <footer>
 <button id="locals" class="glass" data-pc-anchor="locals">Meet a local</button>
 <div class="glass" id="panel" role="group" aria-label="Time controls" data-pc-anchor="time">
@@ -85,5 +106,7 @@ header small{font-size:9px;gap:7px}
 </footer>
 <script src="city.js"></script>
 <script src="street.js"></script>
+<script src="stories.js"></script>
+<script src="rooms.js"></script>
 <script src="life.js"></script>
 </body></html>
