@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tokyo Nights · 東京</title>
+<script type="module" src="/_basato/comments/v1.js"></script>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#fff3da;--red:#ff705b;--gap:clamp(16px,3vw,50px);font:14px system-ui,sans-serif;color:var(--paper)}
+body{margin:0;background:#171533;overflow:hidden;user-select:none}
+canvas,body:after{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+body:after{content:"";pointer-events:none;background:linear-gradient(#09091d66,transparent 21%,transparent 72%,#06051cc9)}
+header,footer,aside,article{position:fixed;z-index:1}
+header{left:var(--gap);top:calc(var(--gap) + env(safe-area-inset-top));text-shadow:0 2px 22px #161130;pointer-events:none}
+h1{font:normal clamp(36px,4vw,64px)/1 Georgia,serif;margin:0;letter-spacing:-.05em}
+em{font-weight:normal}
+small{font:600 10px ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase}
+header small{display:flex;align-items:center;gap:10px;margin:0 0 9px 3px}
+b{background:#ee503f;font:700 12px serif;letter-spacing:.1em;padding:2px 4px;border-radius:3px;color:white}
+aside,footer,.glass,button{display:flex;align-items:center}
+aside{right:var(--gap);top:calc(var(--gap) + env(safe-area-inset-top));gap:9px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;justify-content:center;gap:9px;min-width:40px;height:42px;padding:0;border-radius:99px;touch-action:manipulation}
+.glass{border-radius:32px;background:#141329cc;border:1px solid #fff2e036;backdrop-filter:blur(16px);box-shadow:0 5px 22px #07051f48}
+aside button{width:44px;height:44px}
+button:hover,button:focus-visible{background-color:#38324a}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+button[aria-pressed=true]{color:#ff9884}
+footer{bottom:calc(var(--gap) + env(safe-area-inset-bottom));left:var(--gap);right:var(--gap);justify-content:space-between;gap:14px}
+#locals{height:50px;padding:0 18px 0 13px;font-weight:500;white-space:nowrap}
+#locals svg{color:#ff9481;width:23px}
+#panel{padding:7px 12px 7px 7px;gap:15px;position:absolute;left:50%;transform:translateX(-50%);width:min(48vw,680px)}
+#play{background:var(--paper);color:#20172b;width:40px;height:40px}
+#play:hover{background:white}
+#play svg{fill:currentColor;stroke-width:1}
+time{font:500 19px monospace;white-space:nowrap}
+#speed{font:bold 14px monospace}
+#track{position:relative;flex:1;height:40px;display:flex;align-items:center}
+#track:before{content:"";height:4px;width:100%;border-radius:2px;background:linear-gradient(90deg,#6965b7,#8b85c3 19%,#ffa976 27%,#ffe9b6,#ffb368 70%,#fb7774 77%,#7160b5 90%,#605ab4)}
+input{position:absolute;appearance:none;cursor:pointer;background:none;width:100%;height:100%;margin:0;touch-action:none}
+input::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:white;box-shadow:0 0 9px #ff996e}
+#zoom{padding:3px}
+#zoom i{height:16px;border-right:1px solid #fff3}
+article.glass{bottom:calc(var(--gap) + env(safe-area-inset-bottom) + 78px);left:var(--gap);width:min(315px,100vw - 32px);display:block;border-radius:20px;padding:19px 22px 16px;background:#16132bed}
+article[hidden]{display:none!important}
+article small{color:#ff9588}
+h2{font:26px Georgia,serif;margin:6px 0}
+p{line-height:1.5;margin:6px 0 10px}
+#close{position:absolute;top:3px;right:4px}
+#next{font-size:13px;height:30px}
+article.glass.above{top:calc(var(--gap) + env(safe-area-inset-top) + 94px);bottom:auto}
+@media(max-width:800px){
+#panel{position:relative;transform:none;left:0;width:100%;order:3;gap:10px}
+footer{flex-wrap:wrap;gap:12px}
+#locals{height:44px;font-size:13px}
+#zoom{padding:0}
+aside{gap:6px}
+aside button{width:39px;height:39px;min-width:0}
+article.glass{bottom:calc(var(--gap) + env(safe-area-inset-bottom) + 124px)}
+header small{font-size:9px;gap:7px}
+}
+@media(max-width:365px){h1{font-size:29px}aside{gap:3px}}
+</style>
+</head>
+<body>
+<canvas aria-label="Animated Tokyo neighborhood. Drag to explore, pinch to zoom or tap someone to follow them." data-pc-anchor="tokyo"></canvas>
+<header><small><b lang="ja">東京</b> Minato · Japan</small><h1>Tokyo <em>Nights</em></h1></header>
+<aside aria-label="Scene controls" data-pc-anchor="scene">
+<button class="glass" id="rain" aria-label="Rain" aria-pressed="true"></button>
+<button class="glass" id="audio" aria-label="Ambient sound" aria-pressed="false"></button>
+<button class="glass" id="full" aria-label="Full screen"></button>
+</aside>
+<article class="glass" hidden aria-label="Following a local" data-pc-anchor="story">
+<button id="close" aria-label="Stop following"></button><small>Following</small><h2></h2><p></p><button id="next">Next local →</button>
+</article>
+<footer>
+<button id="locals" class="glass" data-pc-anchor="locals">Meet a local</button>
+<div class="glass" id="panel" role="group" aria-label="Time controls" data-pc-anchor="time">
+<button id="play" aria-label="Pause"></button><time></time>
+<label id="track"><input aria-label="Time of day" type="range" min="0" max="1439"></label>
+<button id="speed" aria-label="Change time speed">1×</button>
+</div>
+<div id="zoom" class="glass" data-pc-anchor="zoom"><button id="out" aria-label="Zoom out"></button><i></i><button id="in" aria-label="Zoom in"></button></div>
+</footer>
+<script src="city.js"></script>
+<script src="street.js"></script>
+<script src="life.js"></script>
+</body></html>
