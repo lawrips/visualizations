@@ -14,11 +14,28 @@
       <path id="cross" d="M5 5l14 14M5 19 19 5"/>
       <path id="petal" d="M0 -6C-6 -14 -6 -33 0 -33S6 -14 0 -6Z"/>
       <g id="quarter"><use href="#petal"/><use href="#petal" transform="rotate(22.5)"/><use href="#petal" transform="rotate(45)"/><use href="#petal" transform="rotate(67.5)"/></g>
+      <linearGradient id="cinnabar" x2=".7" y2="1">
+        <stop stop-color="#fcb13f"/><stop offset=".35" stop-color="#f84410"/><stop offset=".68" stop-color="#be1908"/><stop offset="1" stop-color="#781204"/>
+      </linearGradient>
+      <path id="lobe" d="M0 0L-5 -11L-9 -10L-8 -15L-12 -18L-9 -20L-12 -27L-9 -26L-10 -35L-7 -33L-6 -41L-4 -40L0 -57L3 -40L5 -42L7 -34L9 -35L8 -29L12 -31L9 -22L12 -23L9 -15L11 -12L6 -12Z" fill="url(#cinnabar)" stroke="#ee832b" stroke-width=".55"/>
+      <g id="leaf">
+        <use href="#lobe" transform="rotate(-114) scale(.53)"/><use href="#lobe" transform="rotate(114) scale(.52)"/>
+        <use href="#lobe" transform="rotate(-73) scale(.84)"/><use href="#lobe" transform="rotate(73) scale(.8)"/>
+        <use href="#lobe" transform="rotate(36) scale(.94)"/><use href="#lobe" transform="rotate(-37) scale(.97)"/>
+        <use href="#lobe"/>
+        <path d="M0 -49V0Q0 21 10 38M-28 -36L0 0L28 -36M-40 -12L0 0L38 -11M-23 10L0 0L22 10" fill="none" stroke="#ffb854" stroke-width="1.1"/>
+      </g>
     </defs>
   </svg>
-  <main data-pc-anchor="album">
-    <button id="stage" aria-label="See full photograph" data-pc-anchor="photographs">
-      <img src="photos/18.jpg" fetchpriority="high" alt="Shrimp, nameko and a glossy leaf on a black lacquer tray" class="current" style="--y:30%">
+  <main class="cover" data-pc-anchor="album">
+    <div id="world" aria-hidden="true">
+      <img src="art/maple.webp" class="active" alt="" fetchpriority="high">
+      <img src="art/tide.webp" alt="">
+      <img src="art/ember.webp" alt="">
+      <img src="art/snow.webp" alt="">
+    </div>
+    <div id="stage" hidden>
+      <img src="photos/18.jpg" alt="Shrimp, nameko and a glossy leaf on a black lacquer tray" style="--y:30%">
       <img src="photos/1.jpg" alt="Monkfish liver beside the assorted appetizers" style="--y:41%">
       <img src="photos/19.jpg" alt="Chawanmushi beside its floral lid">
       <img src="photos/4.jpg" alt="Four kinds of sashimi on a wooden rack" style="--y:15%">
@@ -31,26 +48,33 @@
       <img src="photos/2.jpg" alt="The covered custard cup">
       <img src="photos/3.jpg" alt="Steamed egg custard with a red spoon">
       <img src="photos/17.jpg" alt="Sashimi with soy sauce and salted rice malt">
-      <img src="photos/16.jpg" alt="A scalloped bowl with a maple leaf at its center">
+      <img src="photos/16.jpg" alt="A scalloped bowl with a maple leaf at its center" fetchpriority="high">
       <img src="photos/8.jpg" alt="Wagyu searing on the ceramic plate">
       <img src="photos/15.jpg" alt="Three pieces of Wagyu on the tabletop grill">
       <img src="photos/9.jpg" alt="Leek, squash, pepper and mushroom on the grill">
       <img src="photos/11.jpg" alt="Matcha jelly, yuba and ice cream with tea">
       <img src="photos/12.jpg" alt="A close look at the cake and chocolate plaque">
-    </button>
+    </div>
+    <div id="sky" aria-hidden="true"></div>
+    <div id="table" data-pc-anchor="photographs">
+      <canvas id="halo" width="1400" height="1400" aria-hidden="true"></canvas>
+      <div id="dishes"></div>
+      <div id="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+      <button id="action" class="pill" hidden></button>
+    </div>
     <header data-pc-anchor="header">
       <button id="home" aria-label="Return to the cover">
         <svg viewBox="-36 -36 72 72"><use href="#quarter"/><use href="#quarter" transform="rotate(90)"/><use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/><circle r="5"/></svg>
         09 December 2026
       </button>
-      <button id="openMenu" class="pill"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg> Menu</button>
-      <button id="expand" aria-label="View full photograph" class="round"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+      <button id="music" aria-label="Play music" aria-pressed="false" class="round"><i></i><i></i><i></i><i></i><i></i></button>
+      <button id="openMenu" class="pill"><svg viewBox="0 0 24 24"><path d="M2 5q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 6v15"/></svg> Menu</button>
     </header>
     <article aria-live="polite" data-pc-anchor="story">
       <div id="label"></div>
       <h1></h1>
       <p></p>
-      <button id="begin"><span class="round"><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></span>Begin dinner</button>
+      <button id="begin">Begin dinner <svg viewBox="0 0 42 24"><path d="M1 12h39m-9-8 9 8-9 8"/></svg></button>
       <button id="more"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="15" height="14" rx="2"/><path d="M3 8v11q0 2 2 2h11M7 14l5-5 4 4 2-2 3 3"/></svg><span></span></button>
     </article>
     <nav aria-label="Dinner chapters" data-pc-anchor="chapters">
@@ -69,14 +93,17 @@
   </dialog>
   <dialog id="viewer" aria-label="Photo viewer" data-pc-anchor="viewer">
     <button aria-label="Close photo" class="round close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+    <img id="glow" alt="" hidden>
     <img id="original" src="photos/0.jpg" alt="Printed Syukuba Kaiseki menu">
     <img id="full" alt="">
     <div class="controls">
       <button class="round prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
-      <span aria-live="polite"></span>
+      <div aria-live="polite"><strong></strong><span></span></div>
       <button class="round next" aria-label="Next photo"><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
     </div>
   </dialog>
+  <script src="table.js"></script>
+  <script src="atmosphere.js"></script>
   <script src="dinner.js"></script>
 </body>
 </html>

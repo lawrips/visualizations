@@ -1,14 +1,14 @@
 const chapters = [
-  ['A winter dinner', 'Syukuba', 'Kaiseki', '', [0]],
-  ['01–02 · Appetizers', 'Sakizuke', '& Zensai', 'Monkfish liver with grated radish and ponzu jelly. Six bites follow, from yuzu-scented nameko to dried persimmon layered with butter.', [1]],
+  ['A winter dinner', 'Syukuba', 'Kaiseki', '', []],
+  ['01–02 · Appetizers', 'Sakizuke', '& Zensai', 'Monkfish liver with grated radish and ponzu jelly. Six bites follow, from yuzu-scented nameko to dried persimmon layered with butter.', [0,1]],
   ['03 · Steamed custard', 'Chawanmushi', '', 'A floral lid lifts to reveal steamed egg custard with cod milt.', [2,10,11]],
   ['04 · Sashimi', 'Four kinds', 'of sashimi', 'Striped jack, shrimp, flounder and tuna, with soy sauce and salted rice malt for dipping.', [3,12]],
   ['05 · From the grill', 'Sea', 'bream', 'Black sesame miso and sudachi citrus over grilled sea bream, with ginkgo nuts dressed in red shiso seasoning.', [4]],
-  ['06 · Simmered dish', 'Taro in', 'white miso', 'A maple leaf in autumn colors sits among taro, mushroom, wheat gluten and chrysanthemum greens.', [5,13]],
+  ['06 · Simmered dish', 'Taro in', 'white miso', 'A maple leaf in autumn colors sits among taro, mushroom, wheat gluten and chrysanthemum greens.', [13,5]],
   ['07 · Tabletop grill', 'Japanese', 'Black Wagyu', 'Beef and seasonal vegetables sear on a ceramic plate. Rock salt, wasabi, black pepper and ponzu are set out beside it.', [6,14,15,16]],
   ['08 · Rice and soup', 'Tsuyahime', 'rice', 'An iron pot of Tsuyahime rice, served with miso soup and pickled vegetables.', [7]],
   ['09 · Dessert', 'Three', 'sweets', 'Matcha jelly, homemade ice cream and folds of yuba with dark syrup and roasted soybean flour.', [8,17]],
-  ['Epilogue', 'A final', 'thank you', 'Berries, powdered sugar and a message written in chocolate. The last word is arigatō.', [9,18]]
+  ['Epilogue', 'One last', 'surprise', 'A cake crowned with berries and powdered sugar. On the chocolate plaque, omedetō — “Congratulations!”', [18,9]]
 ]
 const $ = selector => document.querySelector(selector)
 const shots = [...$('#stage').children]
@@ -26,13 +26,15 @@ chapters.forEach(([label, title, subtitle, text], i) => {
   const name = [title,subtitle].join(' ').trim()
   thumb.setAttribute('aria-label',name)
   thumb.dataset.pcAnchor = 'chapter-' + i
-  thumb.append(shots[i].cloneNode())
+  if (i) thumb.append(shots[i].cloneNode())
+  else thumb.append($('#home svg').cloneNode(true))
   thumb.onclick = () => show(i)
   strip.append(thumb)
   if (!i) return
   const row = document.createElement('button')
   row.dataset.pcAnchor = 'dish-' + i
   row.innerHTML = '<small>' + label.split(' · ')[0].replace('Epilogue','＋') + '</small>' + name + '<span>' + text + '</span>'
+  row.prepend(shots[i].cloneNode())
   row.onclick = () => { menu.close(); show(i) }
   $('#items').append(row)
 })
@@ -43,11 +45,13 @@ function centerThumb(){
   strip.scrollTo({left:strip.scrollLeft + thumb.getBoundingClientRect().left - strip.getBoundingClientRect().left + (thumb.offsetWidth-strip.clientWidth)/2,behavior:motion.matches?'instant':'smooth'})
 }
 function show(i){
+  const direction = i >= chapter ? 1 : -1
   chapter = (i + chapters.length) % chapters.length
   const [label, title, subtitle, text, images] = chapters[chapter]
   $('main').classList.toggle('cover',!chapter)
   $('main').classList.toggle('custard',chapter === 2)
-  shots.forEach((img,j) => img.classList.toggle('current',j === chapter))
+  displayTable(direction)
+  cue()
   Array.from(strip.children).forEach((thumb,j) => thumb.setAttribute('aria-current', j === chapter))
   $('#label').textContent = label
   $('h1').innerHTML = title + (subtitle ? '<br><em>' + subtitle + '</em>' : '') + (chapter ? '' : '<span class="seal" lang="ja">懐石</span>')
@@ -64,12 +68,16 @@ function view(index){
   photo = index
   $('#original').hidden = !paper
   $('#full').hidden = paper
+  $('#glow').hidden = paper
   $('.controls').hidden = paper
   if (!paper) {
     const source = shots[gallery[index]]
-    $('#full').src = source.src
+    $('#full').src = $('#glow').src = source.src
     $('#full').alt = source.alt
+    const i = chapters.findIndex(ch => ch[4].includes(gallery[index]))
+    $('.controls strong').textContent = strip.children[i].getAttribute('aria-label')
     $('.controls span').textContent = number(index+1) + ' / ' + number(gallery.length)
+    if (!motion.matches) $('#full').animate([{opacity:.25,scale:.98},{opacity:1,scale:1}],{duration:320})
   }
   if (!viewer.open) viewer.showModal()
 }
@@ -82,7 +90,12 @@ function step(direction){
 }
 $('#home').onclick = () => show(0)
 $('#begin').onclick = () => show(1)
-$('#stage').onclick = $('#expand').onclick = $('#more').onclick = () => view(gallery.indexOf(chapter))
+$('#action').onclick = changePlate
+$('#more').onclick = () => {
+  const photos = chapters[chapter][4]
+  const position = chapter === 6 && phase === 2 ? 3 : phase
+  view(gallery.indexOf(chapter === 2 ? (phase ? 2 : 10) : photos[position]))
+}
 $('#openMenu').onclick = () => menu.showModal()
 $('#paper').onclick = () => view(-1)
 document.querySelectorAll('.close').forEach(button => button.onclick = () => button.closest('dialog').close())
@@ -105,21 +118,23 @@ document.addEventListener('touchend',e => {
   touch = null
 })
 window.addEventListener('resize',centerThumb)
+startScene()
 show(0)
 
 import('/_basato/comments/v1.js').then(({comments}) => {
-  const getContext = () => ({chapter,menu:menu.open,photo:viewer.open ? photo : null})
+  const getContext = () => ({chapter,phase,menu:menu.open,photo:viewer.open ? photo : null})
   comments.setHost({
     getContext,
     applyContext(c){
       viewer.close()
       menu.close()
       show(c.chapter)
+      for(let i=0;i<c.phase;i++) changePlate()
       if(c.menu) menu.showModal()
       if(c.photo !== null) view(c.photo)
     },
     describeContext:c => c.menu ? 'Menu' : chapters[c.chapter][1],
-    matchesContext:c => c.chapter === chapter && c.menu === menu.open && c.photo === getContext().photo,
+    matchesContext:c => c.chapter === chapter && (c.phase ?? 0) === phase && c.menu === menu.open && c.photo === getContext().photo,
     reveal:el => el.scrollIntoView({block:'nearest'})
   })
 }).catch(()=>{})
