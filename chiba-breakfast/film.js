@@ -14,16 +14,22 @@ const flight = 2.8
 const period = hold + flight
 let position = 0, playing = false, jump, last, frame
 
-// Plate centres and framing widths in the overhead photograph.
-const table = { x: 796, y: 512, width: 1280, title: 'Breakfast in Chiba' }
+// Positions use a 1000 × 750 reference frame. Focus points are relative to each close-up.
+const table = { x: 500, y: 375, width: 1000, title: 'Breakfast in Chiba', photo: 7 }
 const scenes = [
   table,
-  { x: 547, y: 166, width: 370, title: 'Tamagoyaki', label: 'Rolled omelette' },
-  { x: 885, y: 145, width: 290, title: 'Goma-ae', label: 'Spinach with sesame' },
-  { x: 1144, y: 178, width: 230, title: 'Tsukemono', label: 'Pickled radish' },
-  { x: 740, y: 405, width: 735, title: 'Aji no hiraki', label: 'Grilled horse mackerel' },
-  { x: 568, y: 691, width: 375, title: 'Gohan', label: 'Steamed rice' },
-  { x: 956, y: 687, width: 355, title: 'Misoshiru', label: 'Miso soup' },
+  { x: 107, y: 217, width: 250, photo: 10, title: 'Morning greens', label: 'Salad with carrot ribbons' },
+  { x: 445, y: 190, width: 165, photo: 4, title: 'Umeboshi', label: 'Pickled plums', fx: .29 },
+  { x: 348, y: 411, width: 197, photo: 3, title: 'Tamagoyaki', label: 'Rolled omelette', fx: .61, fy: .61 },
+  { x: 610, y: 420, width: 330, height: 140, photo: 1, title: 'Three small bites', label: 'Whitebait & accompaniments' },
+  { x: 885, y: 416, width: 150, photo: 9, title: 'Chawanmushi', label: 'Steamed egg custard', fy: .44 },
+  { x: 887, y: 610, width: 255, photo: 0, title: 'Grilled salmon', label: 'With grated daikon', fy: .47 },
+  { x: 783, y: 700, width: 100, photo: 2, title: 'A small glass', label: 'Beside the salmon', fx: .45, fy: .56 },
+  { x: 549, y: 604, width: 140, photo: 5, title: 'Miso soup', label: 'Red lacquer bowl', fy: .47 },
+  { x: 281, y: 603, width: 172, photo: 7, title: 'Tsukemono', label: 'Japanese pickles' },
+  { x: 153, y: 536, width: 193, photo: 7, title: 'Sashimi', label: 'Shiso & chrysanthemum' },
+  { x: 130, y: 673, width: 153, photo: 6, title: 'Green tea', label: 'A quiet pause', fx: .46 },
+  { x: 146, y: 430, width: 140, photo: 8, title: 'Fruit & yogurt', label: 'A sweet finish' },
   table
 ]
 const duration = Number(((scenes.length - 1) * period + hold).toFixed(2))
@@ -37,8 +43,8 @@ for (let i = 1; i < scenes.length; i++) {
 function still(index, progress) {
   const scene = scenes[index]
   const drift = reduced.matches ? 0 : progress
-  return { ...scene, index, detail: scene === table ? 0 : 1,
-    zoom: 1 + .065 * drift, angle: 0, opacity: 1 }
+  return { ...scene, index, detail: scene.photo === table.photo ? 0 : 1,
+    zoom: 1 + (scene === table ? .014 : .075) * drift, angle: 0, opacity: 1 }
 }
 
 function currentView(now = performance.now()) {
@@ -63,57 +69,45 @@ function currentView(now = performance.now()) {
     index: focus.index, done: t === 1,
     x: mix(a.x, b.x, u) + (b.y - a.y) * arc * .13,
     y: mix(a.y, b.y, u) - (b.x - a.x) * arc * .13,
-    width: a.width * (b.width / a.width) ** u + distance * arc * .82,
-    angle: mix(a.angle, 0, u) + Math.sign(b.x - a.x) * arc * .062,
-    zoom: mix(a.zoom, b.zoom, ease(t)) - .18 * Math.sin(Math.PI * t),
+    width: a.width * (b.width / a.width) ** u + distance * arc * (a.width < 1000 && b.width < 1000 ? .73 : .1),
+    angle: mix(a.angle, 0, u) + Math.sign(b.x - a.x) * arc * .045,
+    zoom: mix(a.zoom, b.zoom, ease(t)) - .08 * Math.sin(Math.PI * t),
     detail: focus.detail * ease(clamp(1 - edge / .29)),
     opacity: focus.opacity * ease(clamp(1 - edge / .18))
   }
 }
 
-const overhead = new Image(), details = new Image()
-overhead.src = 'table.png'
-details.src = 'details.png'
+const photos = Array.from({ length: 11 }, (_, i) => {
+  const image = new Image()
+  image.src = 'photos/' + i + '.jpg'
+  return image
+})
+const overhead = photos[table.photo]
 const backdrop = document.createElement('canvas')
 const lens = document.createElement('canvas')
 const macro = lens.getContext('2d')
 const caption = select('section')
 let shown, camera
 
-// Continue the wood grain beyond the tray so tall screens can follow the same path.
-function extendTable() {
-  backdrop.width = 2800
-  backdrop.height = 3800
-  const bg = backdrop.getContext('2d')
-  bg.translate(632, 1388)
-  for (let i = -2; i <= 2; i++) {
-    bg.save()
-    bg.translate(0, i * 1024 + (i % 2 ? 1024 : 0))
-    bg.scale(1, i % 2 ? -1 : 1)
-    bg.drawImage(overhead, 1420, 0, 114, 1024, -632, 0, 2800, 1024)
-    bg.restore()
+function drawDetail(view, target) {
+  const scene = scenes[view.index]
+  const image = photos[scene.photo]
+  // The trio was photographed from the side. Match its orientation on the table.
+  const rotate = scene.photo === 1 && canvas.width > canvas.height
+  const w = rotate ? canvas.height : canvas.width
+  const h = rotate ? canvas.width : canvas.height
+  const size = Math.max(w / image.width, h / image.height) * (.09 + view.zoom)
+  const width = image.width * size, height = image.height * size
+  const drift = (view.zoom - 1) * (view.index % 2 ? 1 : -1)
+  const x = Math.min(0, Math.max(w - width, w / 2 - width * ((scene.fx ?? .5) + drift * .26)))
+  const y = Math.min(0, Math.max(h - height, h * .46 - height * (scene.fy ?? .5)))
+  target.save()
+  if (rotate) {
+    target.translate(0, w)
+    target.rotate(-Math.PI / 2)
   }
-  const shade = bg.createRadialGradient(800, 500, 400, 800, 500, 1350)
-  shade.addColorStop(0, '#26120433')
-  shade.addColorStop(1, '#170b05ed')
-  bg.fillStyle = shade
-  bg.fillRect(-632, -1388, 2800, 3800)
-  const layer = document.createElement('canvas')
-  layer.width = 1536
-  layer.height = 1024
-  const surface = layer.getContext('2d')
-  surface.drawImage(overhead, 0, 0)
-  surface.globalCompositeOperation = 'destination-in'
-  for (const [x,y] of [[1536,0],[0,1024]]) {
-    const mask = surface.createLinearGradient(0,0,x,y)
-    mask.addColorStop(0,'transparent')
-    mask.addColorStop(x ? .11 : .02,'black')
-    mask.addColorStop(x ? .92 : .98,'black')
-    mask.addColorStop(1,'transparent')
-    surface.fillStyle = mask
-    surface.fillRect(0,0,1536,1024)
-  }
-  bg.drawImage(layer, 0, 0)
+  target.drawImage(image, x, y, width, height)
+  target.restore()
 }
 
 function resize() {
@@ -122,35 +116,46 @@ function resize() {
   canvas.height = Math.round(innerHeight * ratio)
   lens.width = canvas.width
   lens.height = canvas.height
+  backdrop.width = canvas.width / 6
+  backdrop.height = canvas.height / 6
+  const bg = backdrop.getContext('2d')
+  bg.filter = 'blur(12px) brightness(.34)'
+  bg.drawImage(overhead, -36, -36, backdrop.width + 72, backdrop.height + 72)
   requestDraw()
 }
 
 function render(view) {
   const w = canvas.width, h = canvas.height
-  const wide = Math.min(w / 1280, h / 1120)
-  const scale = Math.max(w / 2740, h / 3750, wide * 1280 / view.width * view.zoom)
-  const cy = mix(.5, w < h ? .435 : .48, clamp((view.width - 750) / 530)) * h
-  camera = { scale, cy, view }
+  const overview = ease(clamp((view.width - 570) / 430))
+  const footer = (innerHeight - select('nav').offsetTop + 12) * h / innerHeight * overview
+  const wide = Math.min(w, (h - footer) * 4 / 3)
+  const close = ease(clamp((540 - view.width) / 370))
+  const portraitZoom = mix(1, Math.min(1.52, Math.max(1, h / w)), close)
+  const scale = wide / view.width * view.zoom * portraitZoom
+  // Keep edge dishes in the frame as the camera descends.
+  const constrain = (p, size, span) => {
+    const margin = Math.min(size, span) / 2
+    return Math.max(margin, Math.min(size - margin, p))
+  }
+  const cx = constrain(view.x, 1000, w / scale)
+  const cy = constrain(view.y, 750, h / scale) + footer / (2 * scale)
+  camera = { scale, cx, cy, view }
   ctx.fillStyle = '#170e08'
   ctx.fillRect(0, 0, w, h)
   ctx.save()
   ctx.globalAlpha = view.fade ?? 1
   if (view.detail < 1) {
+    ctx.drawImage(backdrop, 0, 0, w, h)
     ctx.save()
-    ctx.translate(w / 2, cy)
+    ctx.translate(w / 2, h / 2)
     ctx.rotate(view.angle)
     ctx.scale(scale, scale)
-    ctx.drawImage(backdrop, -view.x - 632, -view.y - 1388)
+    ctx.drawImage(overhead, -cx, -cy, 1000, 750)
     ctx.restore()
   }
   if (view.detail) {
-    const cell = view.index - 1
-    const size = Math.max(w / 756, h / 329) * Math.max(1, view.zoom)
-    const width = 756 * size, height = 329 * size
     const target = view.detail === 1 ? ctx : macro
-    target.drawImage(details, cell % 2 * 768 + 6, Math.floor(cell / 2) * 341 + 6, 756, 329,
-      (w - width) / 2 + (width - w) * (view.zoom - 1) * (cell % 2 ? 1 : -1),
-      (h - height) / 2, width, height)
+    drawDetail(view, target)
     if (target === macro) {
       // Reveal the new angle from the centre of the plate out to the frame edges.
       const mask = macro.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.hypot(w,h)/2)
@@ -165,32 +170,56 @@ function render(view) {
     }
   }
   ctx.restore()
+  if (scenes[view.index] === table && !playing && !jump && view.opacity === 1) {
+    const unit = w / innerWidth
+    ctx.font = 'bold ' + 10 * unit + 'px Arial'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = unit
+    for (const [i, scene] of scenes.entries()) {
+      if (scene === table) continue
+      const x = w / 2 + (scene.x - cx) * scale
+      const y = h / 2 + (scene.y - cy) * scale
+      ctx.beginPath()
+      ctx.arc(x, y, 13 * unit, 0, 2 * Math.PI)
+      ctx.fillStyle = '#231606bb'
+      ctx.fill()
+      ctx.strokeStyle = '#ffebcfcc'
+      ctx.stroke()
+      ctx.fillStyle = '#fff7e6'
+      ctx.fillText(pad(i), x, y + unit * .5)
+    }
+  }
   if (shown !== view.index) {
     shown = view.index
     const scene = scenes[shown]
+    caption.classList.toggle('title', scene === table)
     select('#overview').hidden = scene === table
-    select('small').textContent = scene.label ? pad(shown) + '  /  ' + scene.label : 'Generated preview · Tap a dish'
+    select('small').textContent = scene.label ? pad(shown) + '  /  ' + scene.label : 'Tap a dish to explore'
     select('h1').textContent = scene.title
     if (scene === table) select('h1').innerHTML = 'Breakfast <em>in Chiba</em>'
   }
   caption.style.opacity = view.opacity * (view.fade ?? 1)
-  caption.style.transform = 'translateY(' + 12 * (1 - view.opacity) + 'px)'
+  caption.style.translate = '0 ' + 12 * (1 - view.opacity) + 'px'
 }
 
-Promise.all([overhead.decode(), details.decode()]).then(() => {
-  extendTable()
+Promise.all(photos.map(photo => photo.decode())).then(() => {
   resize()
   window.onresize = resize
   toggle(!reduced.matches)
-  import('/_basato/comments/v1.js').then(({ comments }) => comments.setHost({
-    getContext: () => ({ position, shown }),
-    describeContext: c => scenes[c.shown]?.title,
-    matchesContext: c => c.shown === shown,
-    applyContext: c => {
-      slider.value = c.position
-      slider.oninput()
-    }
-  })).catch(() => {})
+  import('/_basato/comments/v1.js').then(({ comments }) => {
+    document.body.classList.add('with-comments')
+    requestDraw()
+    comments.setHost({
+      getContext: () => ({ position, shown }),
+      describeContext: c => scenes[c.shown]?.title,
+      matchesContext: c => c.shown === shown,
+      applyContext: c => {
+        slider.value = c.position
+        slider.oninput()
+      }
+    })
+  }).catch(() => {})
 })
 
 function toggle(on) {
@@ -219,7 +248,10 @@ function draw(now) {
   last = now
   const view = currentView(now)
   render(view)
-  if (jump && view.done) jump = null
+  if (jump && view.done) {
+    jump = null
+    requestDraw()
+  }
   slider.value = position
   select('#ticks').style.setProperty('--progress', 100 * position / duration + '%')
   select('time').textContent = clock(position)
@@ -258,10 +290,10 @@ canvas.onpointerup = e => {
   const dx = e.clientX - startX
   if (Math.abs(dx) > 45) select(dx > 0 ? '#prev' : '#next').click()
   else if (camera && scenes[shown] === table && !jump && camera.view.opacity === 1) {
-    const { scale, cy, view } = camera
-    const x = view.x + (e.clientX / innerWidth - .5) * canvas.width / scale
-    const y = view.y + (e.clientY / innerHeight * canvas.height - cy) / scale
-    const dish = scenes.findIndex(s => s !== table && Math.hypot((s.x-x) / s.width, (s.y-y) / Math.min(320,s.width)) < .49)
+    const { scale, cx, cy } = camera
+    const x = cx + (e.clientX / innerWidth - .5) * canvas.width / scale
+    const y = cy + (e.clientY / innerHeight - .5) * canvas.height / scale
+    const dish = scenes.findIndex(s => s !== table && Math.hypot((s.x-x) / s.width, (s.y-y) / (s.height ?? s.width)) < .53)
     if (dish > 0) go(dish)
     else play.click()
   } else play.click()

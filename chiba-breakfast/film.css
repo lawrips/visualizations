@@ -18,6 +18,14 @@ section { bottom: calc(108px + env(safe-area-inset-bottom)); right: var(--edge);
 small { display: flex; align-items: center; gap: 14px }
 small::before { content: ''; background: #ffab78; height: 1px; width: 38px }
 h1 { font: 500 clamp(48px,6vw,108px)/.98 Cormorant,serif; letter-spacing: -.04em; margin: 12px 0 0 }
+@media (min-aspect-ratio: 1) {
+  section.title {
+    left: calc(50% + min(3vw,4vh)); bottom: auto; top: calc(50% - min(17vw,22.67vh) - min(5vh,24px));
+    transform: translateY(-50%); text-shadow: 0 2px 12px #140b05;
+  }
+  section.title h1 { font-size: min(5.2vw,6.93vh); margin-top: 6px }
+  section.title small { font-size: clamp(8px,1vw,11px) }
+}
 nav { pointer-events: auto; bottom: calc(3vh + env(safe-area-inset-bottom)); right: var(--edge) }
 button { cursor: pointer; color: inherit; background: transparent; border: 0; padding: 0; width: 40px; height: 44px }
 button:hover { color: #ffab78 }
@@ -45,4 +53,15 @@ input::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; borde
 @media (max-height: 520px) {
   section { bottom: 72px }
   h1 { font-size: 38px }
+}
+@media (min-width: 900px) {
+  .with-comments nav { right: 410px }
+}
+@media (max-width: 899px) {
+  .with-comments nav { bottom: calc(80px + env(safe-area-inset-bottom)) }
+  .with-comments section:not(.title) { bottom: calc(148px + env(safe-area-inset-bottom)) }
+  .with-comments section.title { bottom: 148px }
+}
+@media (max-width: 899px) and (min-aspect-ratio: 1) {
+  .with-comments section.title { bottom: auto; top: calc(27vh - 40px) }
 }
