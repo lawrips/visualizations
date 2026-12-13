@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Breakfast in Chiba</title>
+  <script type="module" src="/_basato/comments/v1.js"></script>
+  <link rel="stylesheet" href="film.css">
+</head>
+<body>
+  <main data-pc-anchor="film" aria-label="Breakfast in Chiba">
+    <canvas aria-label="A tour of the breakfast table"></canvas>
+    <header>
+      <svg viewBox="0 0 44 36" width="44" aria-hidden="true">
+        <circle cx="22" cy="15" r="12" fill="#f69561"/>
+        <path stroke="currentColor" d="M1 22h42M6 27h32M13 32h18"/>
+      </svg>
+      <span>Chiba<br>Japan</span>
+    </header>
+    <button id="overview" data-pc-anchor="overview" aria-label="Return to the table">Table</button>
+    <section aria-label="Current scene" data-pc-anchor="caption">
+      <small></small>
+      <h1>Breakfast in Chiba</h1>
+    </section>
+    <nav aria-label="Playback" data-pc-anchor="controls">
+      <button id="play" aria-label="Play">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3L21 12L6 21Z"/></svg>
+      </button>
+      <time></time>
+      <div id="track">
+        <div id="ticks"></div>
+        <input type="range" min="0" step=".01" value="0" aria-label="Seek">
+      </div>
+      <button id="prev" aria-label="Previous scene"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+      <button id="next" aria-label="Next scene"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+      <button id="full" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+    </nav>
+  </main>
+  <script src="film.js"></script>
+</body>
+</html>
