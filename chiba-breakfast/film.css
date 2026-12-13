@@ -3,6 +3,12 @@
 * { box-sizing: border-box }
 body { margin: 0; color: #fff7e6; background: #170f09; font-family: Arial, sans-serif }
 main { position: fixed; inset: 0; --edge: clamp(20px,4vw,78px); user-select: none }
+.loading {
+  background: url(art/3.png) no-repeat;
+  background-size: max(204vw,306vh) max(136vw,204vh);
+  background-position: calc(50vw - max(44vw,66vh)) calc(50vh - max(34vw,51vh));
+}
+.loading nav, .loading canvas, .loading small { visibility: hidden }
 canvas, main::after { position: absolute; width: 100%; height: 100%; inset: 0 }
 canvas { touch-action: none; cursor: pointer }
 main::after {
@@ -29,11 +35,17 @@ h1 { font: 500 clamp(48px,6vw,108px)/.98 Cormorant,serif; letter-spacing: -.04em
 nav { pointer-events: auto; bottom: calc(3vh + env(safe-area-inset-bottom)); right: var(--edge) }
 button { cursor: pointer; color: inherit; background: transparent; border: 0; padding: 0; width: 40px; height: 44px }
 button:hover { color: #ffab78 }
-#overview {
+#overview, #sound {
   position: absolute; z-index: 1; top: calc(4vh + env(safe-area-inset-top)); right: var(--edge);
   width: auto; padding: 0 18px; border-radius: 30px; background: #180f0959;
   border: 1px solid #fff7; font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
 }
+#overview { right: calc(var(--edge) + 54px) }
+#sound { width: 44px; padding: 0 }
+#sound[aria-pressed=true] .slash { display: none }
+.coast header, .coast section { opacity: 0 }
+header { transition: opacity .6s }
+canvas { filter: contrast(1.04) saturate(.94) }
 button svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.5; vertical-align: middle }
 #play { border-radius: 50%; border: 1px solid #fff9; width: 48px; height: 48px }
 time { font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .06em }

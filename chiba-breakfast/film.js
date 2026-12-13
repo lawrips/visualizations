@@ -9,34 +9,38 @@ const ease = t => t * t * (3 - 2 * t)
 const mix = (a, b, t) => a + (b - a) * t
 const pad = n => String(n).padStart(2, '0')
 const clock = t => Math.floor(t / 60) + ':' + pad(Math.floor(t % 60))
-const hold = 3.8
-const flight = 2.8
+const hold = 3.2
+const flight = 5.4
+const intro = 8
+const start = reduced.matches ? 0 : -intro
+slider.min = -intro
 const period = hold + flight
-let position = 0, playing = false, jump, last, frame
+let position = start, playing = false, jump, last, frame
 
 // Positions use a 1000 × 750 reference frame. Focus points are relative to each close-up.
 const table = { x: 500, y: 375, width: 1000, title: 'Breakfast in Chiba', photo: 7 }
 const scenes = [
   table,
   { x: 107, y: 217, width: 250, photo: 10, title: 'Morning greens', label: 'Salad with carrot ribbons' },
+  { x: 887, y: 610, width: 255, photo: 0, title: 'Grilled salmon', label: 'With grated daikon', fy: .47 },
+  { x: 783, y: 700, width: 100, photo: 2, title: 'A small glass', label: 'Beside the salmon', fx: .45, fy: .56 },
   { x: 445, y: 190, width: 165, photo: 4, title: 'Umeboshi', label: 'Pickled plums', fx: .29 },
   { x: 348, y: 411, width: 197, photo: 3, title: 'Tamagoyaki', label: 'Rolled omelette', fx: .61, fy: .61 },
   { x: 610, y: 420, width: 330, height: 140, photo: 1, title: 'Three small bites', label: 'Whitebait & accompaniments' },
   { x: 885, y: 416, width: 150, photo: 9, title: 'Chawanmushi', label: 'Steamed egg custard', fy: .44 },
-  { x: 887, y: 610, width: 255, photo: 0, title: 'Grilled salmon', label: 'With grated daikon', fy: .47 },
-  { x: 783, y: 700, width: 100, photo: 2, title: 'A small glass', label: 'Beside the salmon', fx: .45, fy: .56 },
-  { x: 549, y: 604, width: 140, photo: 5, title: 'Miso soup', label: 'Red lacquer bowl', fy: .47 },
-  { x: 281, y: 603, width: 172, photo: 7, title: 'Tsukemono', label: 'Japanese pickles' },
   { x: 153, y: 536, width: 193, photo: 7, title: 'Sashimi', label: 'Shiso & chrysanthemum' },
+  { x: 281, y: 603, width: 172, photo: 7, title: 'Tsukemono', label: 'Japanese pickles' },
   { x: 130, y: 673, width: 153, photo: 6, title: 'Green tea', label: 'A quiet pause', fx: .46 },
+  { x: 549, y: 604, width: 140, photo: 5, title: 'Miso soup', label: 'Red lacquer bowl', fy: .47 },
   { x: 146, y: 430, width: 140, photo: 8, title: 'Fruit & yogurt', label: 'A sweet finish' },
   table
 ]
 const duration = Number(((scenes.length - 1) * period + hold).toFixed(2))
 slider.max = duration
-for (let i = 1; i < scenes.length; i++) {
+const fraction = t => (t + intro) / (duration + intro)
+for (let i = 0; i < scenes.length; i++) {
   const tick = document.createElement('i')
-  tick.style.left = 100 * i * period / duration + '%'
+  tick.style.left = 100 * fraction(i * period) + '%'
   select('#ticks').append(tick)
 }
 
@@ -48,17 +52,19 @@ function still(index, progress) {
 }
 
 function currentView(now = performance.now()) {
+  if (position < 0) return { ...still(0, 0), opening: 1 + position / intro, opacity: ease(clamp(1 + position)) }
   const index = Math.floor(position / period)
   const elapsed = position - index * period
   if (!jump && (elapsed <= hold || index === scenes.length - 1)) return still(index, elapsed / hold)
   const a = jump ? jump.from : still(index, 1)
   const b = still(jump ? jump.to : index + 1, 0)
-  const t = clamp(jump ? (now - jump.start) / (reduced.matches ? 250 : 1900) : (elapsed - hold) / flight)
+  const t = clamp(jump ? (now - jump.start) / jump.length : (elapsed - hold) / flight)
   if (reduced.matches) return { ...(t < .5 ? a : b), fade: Math.abs(2*t-1), done: t === 1 }
 
   // Leave the detail at its own plate before travelling across the tray.
-  const leave = a.detail ? .27 : 0
-  const arrive = b.detail ? .73 : 1
+  const quick = jump && b.index === 0
+  const leave = a.detail ? (quick ? .27 : .09) : 0
+  const arrive = quick ? 1 : .48
   const u = ease(clamp((t - leave) / (arrive - leave)))
   const arc = Math.sin(Math.PI * u)
   const distance = Math.hypot(a.x - b.x, a.y - b.y)
@@ -66,14 +72,14 @@ function currentView(now = performance.now()) {
   const focus = outgoing ? a : b
   const edge = outgoing ? t : 1 - t
   return {
-    index: focus.index, done: t === 1,
+    index: focus.index, done: t === 1, travel: quick ? null : { t, to: b.index },
     x: mix(a.x, b.x, u) + (b.y - a.y) * arc * .13,
     y: mix(a.y, b.y, u) - (b.x - a.x) * arc * .13,
     width: a.width * (b.width / a.width) ** u + distance * arc * (a.width < 1000 && b.width < 1000 ? .73 : .1),
     angle: mix(a.angle, 0, u) + Math.sign(b.x - a.x) * arc * .045,
     zoom: mix(a.zoom, b.zoom, ease(t)) - .08 * Math.sin(Math.PI * t),
-    detail: focus.detail * ease(clamp(1 - edge / .29)),
-    opacity: focus.opacity * ease(clamp(1 - edge / .18))
+    detail: focus.detail * (quick ? ramp(.29,0,edge) : outgoing ? ramp(.15,0,t) : ramp(.5,.61,t)),
+    opacity: focus.opacity * ease(clamp(1 - edge / (outgoing ? .12 : .09)))
   }
 }
 
@@ -170,6 +176,7 @@ function render(view) {
     }
   }
   ctx.restore()
+  if (!reduced.matches) cinematography(view, jump ? position - (1 - (view.travel?.t ?? 1))*jump.length/1000 : position)
   if (scenes[view.index] === table && !playing && !jump && view.opacity === 1) {
     const unit = w / innerWidth
     ctx.font = 'bold ' + 10 * unit + 'px Arial'
@@ -199,11 +206,13 @@ function render(view) {
     select('h1').textContent = scene.title
     if (scene === table) select('h1').innerHTML = 'Breakfast <em>in Chiba</em>'
   }
+  document.body.classList.toggle('coast', position < -1)
   caption.style.opacity = view.opacity * (view.fade ?? 1)
   caption.style.translate = '0 ' + 12 * (1 - view.opacity) + 'px'
 }
 
-Promise.all(photos.map(photo => photo.decode())).then(() => {
+Promise.all([...photos, ...stills].map(photo => photo.decode())).then(() => {
+  select('main').classList.remove('loading')
   resize()
   window.onresize = resize
   toggle(!reduced.matches)
@@ -226,15 +235,17 @@ function toggle(on) {
   playing = on
   play.setAttribute('aria-label', on ? 'Pause' : 'Play')
   play.querySelector('path').setAttribute('d', on ? 'M5 3h5v18H5zM14 3h5v18H14z' : 'M6 3L21 12L6 21Z')
-  if (on && position >= duration) position = 0
+  if (on && position >= duration) position = start
+  score.sync(position, playing)
   last = performance.now()
   requestDraw()
 }
 
 function go(index) {
   const to = Math.max(0, Math.min(scenes.length - 1, index))
-  jump = { from: currentView(), to, start: performance.now() }
+  jump = { from: currentView(), to, start: performance.now(), length: reduced.matches ? 250 : to ? 3300 : 1350 }
   position = to * period
+  score.sync(position - jump.length/1000, playing)
   requestDraw()
 }
 
@@ -253,8 +264,8 @@ function draw(now) {
     requestDraw()
   }
   slider.value = position
-  select('#ticks').style.setProperty('--progress', 100 * position / duration + '%')
-  select('time').textContent = clock(position)
+  select('#ticks').style.setProperty('--progress', 100 * fraction(position) + '%')
+  select('time').textContent = clock(position + intro)
   if (position >= duration && playing) toggle(false)
   else if (playing || jump) requestDraw()
 }
@@ -262,7 +273,7 @@ function draw(now) {
 play.onclick = () => toggle(!playing)
 select('#overview').onclick = () => { toggle(false); go(0) }
 select('#prev').onclick = () => go(Math.min(scenes.length - 1, Math.round(position / period)) - 1)
-select('#next').onclick = () => go(Math.round(position / period) + 1)
+select('#next').onclick = () => go(position < 0 ? 0 : Math.round(position / period) + 1)
 const full = select('#full')
 full.hidden = !document.fullscreenEnabled
 full.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()

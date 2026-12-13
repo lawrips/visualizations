@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Breakfast in Chiba</title>
-  <link rel="preload" as="image" href="photos/7.jpg">
+  <link rel="preload" as="image" href="art/3.png">
   <script type="module" src="/_basato/comments/v1.js"></script>
   <link rel="stylesheet" href="film.css">
 </head>
 <body>
-  <main data-pc-anchor="film" aria-label="Breakfast in Chiba">
+  <main class="loading" data-pc-anchor="film" aria-label="Breakfast in Chiba">
     <canvas aria-label="A tour of the breakfast table"></canvas>
     <header>
       <svg viewBox="0 0 44 36" width="44" aria-hidden="true">
@@ -19,6 +19,9 @@
       <span>Chiba<br>Japan</span>
     </header>
     <button id="overview" hidden data-pc-anchor="overview" aria-label="Return to the table">Table</button>
+    <button id="sound" data-pc-anchor="sound" aria-label="Sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/><path class="slash" d="M2 2l20 20"/></svg>
+    </button>
     <section aria-label="Current scene" data-pc-anchor="caption">
       <small></small>
       <h1>Breakfast in Chiba</h1>
@@ -37,6 +40,8 @@
       <button id="full" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
     </nav>
   </main>
+  <script src="score.js"></script>
+  <script src="cinema.js"></script>
   <script src="film.js"></script>
 </body>
 </html>
