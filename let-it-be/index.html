@@ -12,7 +12,8 @@ main{max-width:1040px;margin:auto;padding:2vh 24px}
 header,.row,nav,.legend{display:flex;align-items:center;gap:10px}
 header,.row{justify-content:space-between}
 small{color:#a4a9b2;font-size:11px;letter-spacing:.15em;font-weight:650;text-transform:uppercase}
-h1{font:normal 54px/1 Georgia,serif;margin:8px 0 4px;letter-spacing:-2px}
+#title{display:block;font:normal clamp(24px,4vw,50px)/1.2 Georgia,serif;margin:4px 0;letter-spacing:-1px;height:auto;background:#101316;border:0;padding:0;max-width:100%;field-sizing:content}
+#title option{font:18px system-ui}
 p{margin:0;color:#afb4bb;line-height:1.5}
 button,select{font:inherit;color:inherit;background:#21252b;border:1px solid var(--line);border-radius:10px;padding:0 14px;height:44px;cursor:pointer}
 button:hover,select:hover{border-color:#939da6}
@@ -23,7 +24,8 @@ label{display:flex;align-items:center;gap:8px;margin-left:auto;font-variant-nume
 input{width:130px;accent-color:var(--mint)}
 output{min-width:64px}
 #chart{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-bottom:18px}
-#chart button{position:relative;overflow:hidden;font-size:19px;color:#c1c5cb}
+#chart button{position:relative;overflow:hidden;font-size:18px;color:#c1c5cb;padding:0}
+#chart:has(:nth-child(17)){max-height:93px;overflow-y:auto}
 #chart .current{color:white;background:#35413f;border-color:var(--mint)}
 .current:after{content:"";position:absolute;bottom:0;left:0;height:3px;background:var(--mint);width:var(--progress)}
 .row{margin:12px 0;font-size:14px}
@@ -47,13 +49,17 @@ output{min-width:64px}
 #keys .sharp{position:absolute;top:0;height:59%;width:4%;background:linear-gradient(#121317,#2d3035);box-shadow:inset 0 -7px #101114,0 3px 4px #0005}
 #keys .lit{background:var(--gold);color:#31231b;font-weight:bold}
 #keys .low{background:var(--mint)}
+#keys .sharp.lit{box-shadow:inset 0 -6px #0004,0 2px 5px #0009;border:2px solid #18191b}
+.note.flat{width:4%;font-size:12px;box-shadow:inset 0 0 0 2px #0004}
 #keys button:active{filter:brightness(.72)}
 footer{margin-top:18px;text-align:center;font-size:14px}
 @media(max-width:690px){
-main{padding:22px 12px}h1{font-size:40px}header{align-items:end}p,button,select,main{font-size:13px}
+main{padding:14px 12px}header{align-items:end;position:relative}header>div{width:100%}#section{position:absolute;right:0;top:0;height:30px}#title{margin-top:16px;font-size:clamp(23px,7.3vw,36px)}p,button,select,main{font-size:13px}
 button,select{padding:0 9px}nav{gap:6px;margin:18px 0 12px}#play{width:80px}
 label{order:1;flex:1;margin-left:6px}input{min-width:45px;width:100%;flex:1}
-#chart{gap:3px}#chart button{font-size:15px;padding:0;border-radius:6px;height:38px}
+#chart{gap:3px;margin-bottom:10px}#chart button{font-size:clamp(10px,3.1vw,15px);border-radius:6px;height:32px}
+#chart:has(:nth-child(17)){max-height:67px}
+.note.flat{font-size:10px}
 .legend{gap:10px}.row,footer{font-size:12px}#keys button{font-size:11px}#roll{height:20vh}
 .note{border-radius:4px}#keys{height:14vh;min-height:108px}
 }
@@ -62,7 +68,7 @@ label{order:1;flex:1;margin-left:6px}input{min-width:45px;width:100%;flex:1}
 <body>
 <main>
 <header data-pc-anchor="song">
-<div><small>Piano practice</small><h1>Let It Be</h1><p>The Beatles · Easy accompaniment</p></div>
+<div><small>Choose a song</small><select id="title" aria-label="Choose a song"></select><p id="artist"></p></div>
 <select id="section" aria-label="Song section"><option>Verse</option><option>Chorus</option><option>Verse + chorus</option></select>
 </header>
 <nav aria-label="Playback" data-pc-anchor="transport">
@@ -105,14 +111,32 @@ label{order:1;flex:1;margin-left:6px}input{min-width:45px;width:100%;flex:1}
 const byId = id => document.getElementById(id)
 const section = byId('section'), hands = byId('hands'), tempo = byId('tempo')
 const chart = byId('chart'), track = byId('track'), play = byId('play'), loop = byId('loop')
-const verse = ['C','G','Am','F','C','G','F','C']
-const chorus = ['Am','G','F','C','C','G','F','C']
-// White-key positions counted from C3. Inversions keep the right hand near middle C.
-const shapes = {C:[0,7,9,11],G:[4,6,8,11],Am:[5,7,9,12],F:[3,7,10,12]}
-const nameOf = i => 'CDEFGAB'[i%7] + (3+Math.floor(i/7))
-const pitch = i => 48 + Math.floor(i/7)*12 + [0,2,4,5,7,9,11][i%7]
-let song = verse, beat = 0, running = false, repeat = true, wrapped = false, start, frame, audio, bus
-const whites = []
+const title=byId('title')
+const library=[
+  {title:'Let It Be',artist:'The Beatles',
+   verse:'C G Am F C G F C',chorus:'Am G F C C G F C'},
+  {title:'A Whiter Shade of Pale',artist:'Procol Harum',
+   verse:'C C/B Am Am/G F F/E Dm Dm/C G G/F Em G/D C Am F G',
+   chorus:'C C/B Am Am/G F F/E Dm Dm/C G G/F Em G/D C F G G7',
+   shapes:{C:[7,9,11,14],'C/B':[6,9,11,14],Am:[5,9,12,14],'Am/G':[4,9,12,14]}},
+  {title:'Rocket Man',artist:'Elton John',
+   verse:'Gm Gm C7 C7 Gm Gm C7 C7 E♭ B♭/D Cm Cm/B♭ F F F F',
+   chorus:'B♭ B♭ E♭ E♭ B♭ B♭ E♭ B♭/D C7 C7 E♭ E♭ B♭ B♭ E♭ E♭'}
+]
+library.forEach(item=>title.add(new Option(item.title)))
+// White keys count from C3. A half step in the layout marks the black key between them.
+const common={
+  C:[0,7,9,11],G:[4,6,8,11],Am:[5,7,9,12],F:[3,7,10,12],
+  'F/E':[2,7,10,12],Dm:[1,8,10,12],'Dm/C':[0,8,10,12],
+  'G/F':[3,6,8,11],Em:[2,6,9,11],'G/D':[1,6,8,11],G7:[4,6,8,10],
+  Gm:[4,5.5,8,11],C7:[0,5.5,9,11],'E♭':[1.5,8.5,11,12.5],
+  'B♭':[5.5,8,10,12.5],'B♭/D':[1,8,10,12.5],Cm:[0,7,8.5,11],'Cm/B♭':[5.5,7,8.5,11]
+}
+const labelOf = i => 'CDEFGAB'[Math.ceil(i)%7]+(Number.isInteger(i)?'':'♭')
+const nameOf = i => labelOf(i) + (3+Math.floor(i/7))
+const pitch = i => 48 + Math.floor(i/7)*12 + [0,2,4,5,7,9,11][Math.floor(i)%7] + (Number.isInteger(i)?0:1)
+let shapes, song, beat = 0, running = false, repeat = true, wrapped = false, start, frame, audio, bus
+const keys = new Map()
 function sound(midi, seconds, target){
   audio ??= new AudioContext()
   if(audio.state === 'suspended') audio.resume()
@@ -132,15 +156,16 @@ function sound(midi, seconds, target){
 for(let i=0;i<15;i++){
   function key(sharp){
     const el = document.createElement('button')
-    el.setAttribute('aria-label',nameOf(i).replace(/^./,c=>c+(sharp?' sharp ':'')))
+    const position=i+(sharp ? 0.5 : 0)
+    keys.set(position,el)
+    el.setAttribute('aria-label',nameOf(position))
     if(sharp){
       el.className='sharp'
       el.style.left=((i+1)*100/15-2)+'%'
     }else{
       el.textContent=i%7===0?nameOf(i):nameOf(i)[0]
-      whites.push(el)
     }
-    el.onpointerdown=()=>sound(pitch(i)+Number(sharp),1)
+    el.onpointerdown=()=>sound(pitch(position),1)
     el.onclick=e=>{if(!e.detail) el.onpointerdown()}
     byId('keys').append(el)
   }
@@ -148,7 +173,8 @@ for(let i=0;i<15;i++){
   if(i<14 && ![2,6].includes(i%7)) key(true)
 }
 function notes(chord){
-  return shapes[chord].filter((_,j)=>hands.selectedIndex!==(j?1:2))
+  return shapes[chord].map((key,j)=>({key,left:j===0}))
+    .filter(note=>hands.selectedIndex!==(note.left?2:1))
 }
 const music=byId('music'), beatWidth=58
 function drawScore(){
@@ -157,22 +183,33 @@ function drawScore(){
   for(let offset=-4;offset<=17;offset++){
     const b=beat+offset
     if((b<0 && !wrapped) || (!repeat && b>=length)) continue
-    const chord=song[Math.floor((b+length)%length/2)]
+    const index=Math.floor((b+length)%length/2)
+    const chord=song[index]
+    const prior=b%4===2?shapes[song[index-1]]:[]
     const [bass,...treble]=shapes[chord]
     svg+='<g transform="translate('+offset*beatWidth+' 0)">'
     if(b%4===0) svg+='<path d="M-29 40V148" stroke="#555"/>'
     if(b%2===0){
       svg+='<text y="24" text-anchor="middle" font-size="17" font-weight="650">'+chord+'</text>'
       // Bass half notes, with stems pointing away from the middle staff line.
-      const y=134.5-bass*4.5, up=y>130
+      const y=134.5-Math.ceil(bass)*4.5, up=y>130
       svg+='<g class="'+(hands.selectedIndex===2?'muted':'')+'" transform="translate(0 '+y+')" color="'+(offset===0||offset===-1?'#00755d':'#242930')+'">'
+      if(y<=103) svg+='<path d="M-10 0H10" stroke="currentColor"/>'
+      if(!Number.isInteger(bass) && prior[0]!==bass)
+        svg+='<text x="-18" y="4" font-size="21">♭</text>'
       svg+='<path d="'+(up?'M5 0v-31':'M-5 0v31')+'" stroke="currentColor" stroke-width="1.5"/>'
       svg+='<ellipse rx="5.6" ry="3.3" transform="rotate(-23)" fill="#faf6ee" stroke="currentColor" stroke-width="2.3"/></g>'
     }
     // Middle C sits one ledger line below the treble staff.
-    const ys=treble.map(i=>85-(i-7)*4.5)
+    const ys=treble.map(i=>85-(Math.ceil(i)-7)*4.5)
     svg+='<g class="'+(hands.selectedIndex===1?'muted':'')+'" color="'+(offset===0?'#ae4812':'#242930')+'">'
     if(ys[0]>=85) svg+='<path d="M-10 85H10" stroke="currentColor"/>'
+    if(b%2===0){
+      treble.forEach((i,j)=>{
+        if(!Number.isInteger(i) && !prior.includes(i,1))
+          svg+='<text x="-18" y="'+(ys[j]+4)+'" font-size="21">♭</text>'
+      })
+    }
     svg+='<path d="M5 '+ys[0]+'V'+(ys[2]-30)+'" stroke="currentColor" stroke-width="1.5"/>'
     for(const y of ys) svg+='<ellipse cy="'+y+'" rx="6" ry="4.3" transform="rotate(-21 0 '+y+')" fill="currentColor"/>'
     svg+='</g></g>'
@@ -187,17 +224,24 @@ function draw(){
   byId('next').textContent='Next · '+upcoming
   byId('lh').textContent=hands.selectedIndex===2?'':'Left · '+nameOf(shapes[chord][0])
   byId('rh').textContent=hands.selectedIndex===1?'':'Right · '+shapes[chord].slice(1).map(nameOf).join(' ')
-  whites.forEach((el,i)=>el.className=active.includes(i)?(i<6?'lit low':'lit'):'')
+  keys.forEach((el,i)=>{
+    const note=active.find(n=>n.key===i)
+    el.classList.toggle('lit',!!note)
+    el.classList.toggle('low',!!note?.left)
+  })
   Array.from(chart.children).forEach((el,i)=>el.classList.toggle('current',index===i))
+  const current=chart.children[index]
+  chart.scrollTop=current.offsetTop-chart.firstChild.offsetTop-chart.clientHeight+current.offsetHeight
   let html=''
   for(let j=0;j<8;j++){
     const b=beat+j
     if(!repeat && b>=song.length*2) break
     const shape=notes(song[Math.floor(b/2)%song.length])
     html+='<div class="beat '+(b%2?'':'change')+'" style="bottom:'+j*100/6+'%">'
-    for(const i of shape){
-      if(i<6 && b%2 && j) continue
-      html+='<span class="note '+(i<6 && !(b%2)?'bass':'')+'" style="left:'+((i+.5)*100/15-3)+'%">'+nameOf(i)[0]+'</span>'
+    for(const {key:i,left} of shape){
+      if(left && b%2 && j) continue
+      const flat=!Number.isInteger(i)
+      html+='<span class="note '+(left && !(b%2)?'bass':'')+(flat?' flat':'')+'" style="left:'+((i+.5)*100/15-(flat?2:3))+'%">'+labelOf(i)+'</span>'
     }
     html+='</div>'
   }
@@ -221,8 +265,8 @@ function strike(){
     bus=audio.createGain()
     bus.connect(audio.destination)
   }
-  for(const i of notes(song[Math.floor(beat/2)])){
-    if(i>=6 || beat%2===0) sound(pitch(i),(i<6?2:1)*60/tempo.value,bus)
+  for(const {key,left} of notes(song[Math.floor(beat/2)])){
+    if(!left || beat%2===0) sound(pitch(key),(left?2:1)*60/tempo.value,bus)
   }
 }
 function pause(){
@@ -276,6 +320,11 @@ tempo.oninput=()=>byId('speed').textContent=tempo.value+' bpm'
 hands.onchange=()=>seek(Math.floor(beat/2),running)
 section.onchange=()=>{
   const resume=running
+  const item=library[title.selectedIndex]
+  document.title=item.title+' · Piano practice'
+  byId('artist').textContent=item.artist+' · Easy accompaniment'
+  shapes={...common,...item.shapes}
+  const verse=item.verse.split(' '), chorus=item.chorus.split(' ')
   song=[verse,chorus,verse.concat(chorus)][section.selectedIndex]
   chart.replaceChildren(...song.map((chord,i)=>{
     const el=document.createElement('button')
@@ -289,6 +338,9 @@ section.onchange=()=>{
   pause()
   if(resume) begin()
 }
+title.onchange=section.onchange
+const requested=new URLSearchParams(location.search).get('song')
+title.selectedIndex=Math.max(0,library.findIndex(item=>item.title===requested))
 section.onchange()
 </script>
 </body>
