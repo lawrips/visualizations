@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101316;color:#faf6ee;font:15px system-ui,sans-serif;--mint:#80e3c6;--gold:#ffb581;--line:#363a40}
-main{max-width:1040px;margin:auto;padding:4vh 24px}
+main{max-width:1040px;margin:auto;padding:2vh 24px}
 header,.row,nav,.legend{display:flex;align-items:center;gap:10px}
 header,.row{justify-content:space-between}
 small{color:#a4a9b2;font-size:11px;letter-spacing:.15em;font-weight:650;text-transform:uppercase}
@@ -18,7 +18,7 @@ button,select{font:inherit;color:inherit;background:#21252b;border:1px solid var
 button:hover,select:hover{border-color:#939da6}
 button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
 #play{background:var(--mint);color:#122724;font-weight:700;width:106px}
-nav{margin:24px 0 16px;flex-wrap:wrap}
+nav{margin:16px 0 12px;flex-wrap:wrap}
 label{display:flex;align-items:center;gap:8px;margin-left:auto;font-variant-numeric:tabular-nums}
 input{width:130px;accent-color:var(--mint)}
 output{min-width:64px}
@@ -30,14 +30,19 @@ output{min-width:64px}
 .legend{gap:18px;font-weight:600}
 .left{color:var(--mint)}.right{color:var(--gold)}
 #instrument{border-radius:15px;overflow:hidden;border:1px solid #42464b;background:#191d22;box-shadow:0 14px 40px #0003}
-#roll{position:relative;height:clamp(200px,32vh,360px);overflow:hidden;background:linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0 / calc(100% / 15) 100%}
+#score{position:relative;background:#faf6ee;color:#242930;border-radius:12px;overflow:hidden;height:166px;--cursor:max(138px,23%)}
+#score svg{position:absolute;height:100%;top:0}
+#music{left:var(--cursor);overflow:visible;will-change:transform}
+#score:before{content:"";position:absolute;left:var(--cursor);top:5px;bottom:5px;width:36px;margin-left:-18px;background:#bcebdd;border-radius:7px}
+#score .muted{opacity:.26}
+#roll{position:relative;height:clamp(162px,22vh,300px);overflow:hidden;background:linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0 / calc(100% / 15) 100%}
 #roll:after{content:"";position:absolute;inset:0;background:linear-gradient(#191d22c9,transparent 28%);pointer-events:none}
 #track{position:absolute;inset:0}
 .beat{position:absolute;width:100%;height:16.666667%;border-bottom:1px solid #ffffff14}
 .change{border-color:#ffffff40}
 .note{position:absolute;bottom:4px;height:calc(100% - 8px);width:6%;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:650;color:#202122;background:var(--gold)}
 .bass{background:var(--mint);height:calc(200% - 8px)}
-#keys{display:flex;position:relative;height:clamp(130px,21vh,220px);border-top:3px solid #f6e9ce}
+#keys{display:flex;position:relative;height:clamp(115px,16vh,190px);border-top:3px solid #f6e9ce}
 #keys button{padding:0;border-radius:0 0 6px 6px;border:1px solid #25272b;color:#55585a;height:100%;background:linear-gradient(#cbc9c6,#fffdf6 60%);box-shadow:inset 0 -6px #0002;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;padding-bottom:14px;touch-action:none}
 #keys .sharp{position:absolute;top:0;height:59%;width:4%;background:linear-gradient(#121317,#2d3035);box-shadow:inset 0 -7px #101114,0 3px 4px #0005}
 #keys .lit{background:var(--gold);color:#31231b;font-weight:bold}
@@ -49,8 +54,8 @@ main{padding:22px 12px}h1{font-size:40px}header{align-items:end}p,button,select,
 button,select{padding:0 9px}nav{gap:6px;margin:18px 0 12px}#play{width:80px}
 label{order:1;flex:1;margin-left:6px}input{min-width:45px;width:100%;flex:1}
 #chart{gap:3px}#chart button{font-size:15px;padding:0;border-radius:6px;height:38px}
-.legend{gap:10px}.row,footer{font-size:12px}#keys button{font-size:11px}#roll{height:26vh}
-.note{border-radius:4px}#keys{height:18vh;min-height:108px}
+.legend{gap:10px}.row,footer{font-size:12px}#keys button{font-size:11px}#roll{height:20vh}
+.note{border-radius:4px}#keys{height:14vh;min-height:108px}
 }
 </style>
 </head>
@@ -69,6 +74,25 @@ label{order:1;flex:1;margin-left:6px}input{min-width:45px;width:100%;flex:1}
 <select id="hands" aria-label="Hands"><option>Both hands</option><option>Left only</option><option>Right only</option></select>
 </nav>
 <section aria-label="Chord sequence" id="chart" data-pc-anchor="chords"></section>
+<section id="score" aria-label="Scrolling sheet music in 4/4" data-pc-anchor="score">
+<svg width="100%" aria-hidden="true">
+  <defs><pattern id="staff" width="1" height="9" patternUnits="userSpaceOnUse" y="40"><rect width="1" height="1" fill="#81817d"/></pattern></defs>
+  <rect width="100%" height="37" y="40" fill="url(#staff)"/>
+  <rect width="100%" height="37" y="112" fill="url(#staff)"/>
+</svg>
+<svg id="music" width="1" aria-hidden="true"></svg>
+<svg width="68" aria-hidden="true" fill="currentColor">
+  <rect width="68" height="166" fill="#faf6ee"/>
+  <path d="M12 40V148" stroke="currentColor"/>
+  <path d="M12 40H68M12 49H68M12 58H68M12 67H68M12 76H68M12 112H68M12 121H68M12 130H68M12 139H68M12 148H68" stroke="#81817d"/>
+  <path d="M31 71C19 65 29 51 39 59C48 68 35 83 23 74C7 61 42 44 30 27C20 34 29 57 34 81Q36 94 25 89" fill="none" stroke="currentColor" stroke-width="2"/>
+  <path d="M21 72C11 53 37 46 30 27C45 46 15 55 21 72M27 68C23 53 44 54 42 68C45 52 22 49 27 68"/>
+  <circle cx="26" cy="87" r="3.6"/>
+  <path d="M20 143C41 132 37 108 24 115Q20 118 21 123L19 122C18 108 41 108 40 122Q39 136 20 143"/>
+  <circle cx="23" cy="122" r="4"/><circle cx="44" cy="116.5" r="2"/><circle cx="44" cy="125.5" r="2"/>
+  <text x="51" y="57" font-family="serif" font-size="23" font-weight="bold">4<tspan x="51" y="75">4</tspan><tspan x="51" y="129">4</tspan><tspan x="51" y="147">4</tspan></text>
+</svg>
+</section>
 <div class="row"><div class="legend"><span class="left" id="lh"></span><span class="right" id="rh"></span></div><span id="next"></span></div>
 <section aria-label="Piano roll and playable keys" id="instrument" data-pc-anchor="piano">
 <div id="roll"><div id="track"></div></div>
@@ -87,7 +111,7 @@ const chorus = ['Am','G','F','C','C','G','F','C']
 const shapes = {C:[0,7,9,11],G:[4,6,8,11],Am:[5,7,9,12],F:[3,7,10,12]}
 const nameOf = i => 'CDEFGAB'[i%7] + (3+Math.floor(i/7))
 const pitch = i => 48 + Math.floor(i/7)*12 + [0,2,4,5,7,9,11][i%7]
-let song = verse, beat = 0, running = false, repeat = true, start, frame, audio, bus
+let song = verse, beat = 0, running = false, repeat = true, wrapped = false, start, frame, audio, bus
 const whites = []
 function sound(midi, seconds, target){
   audio ??= new AudioContext()
@@ -126,7 +150,38 @@ for(let i=0;i<15;i++){
 function notes(chord){
   return shapes[chord].filter((_,j)=>hands.selectedIndex!==(j?1:2))
 }
+const music=byId('music'), beatWidth=58
+function drawScore(){
+  let svg=''
+  const length=song.length*2
+  for(let offset=-4;offset<=17;offset++){
+    const b=beat+offset
+    if((b<0 && !wrapped) || (!repeat && b>=length)) continue
+    const chord=song[Math.floor((b+length)%length/2)]
+    const [bass,...treble]=shapes[chord]
+    svg+='<g transform="translate('+offset*beatWidth+' 0)">'
+    if(b%4===0) svg+='<path d="M-29 40V148" stroke="#555"/>'
+    if(b%2===0){
+      svg+='<text y="24" text-anchor="middle" font-size="17" font-weight="650">'+chord+'</text>'
+      // Bass half notes, with stems pointing away from the middle staff line.
+      const y=134.5-bass*4.5, up=y>130
+      svg+='<g class="'+(hands.selectedIndex===2?'muted':'')+'" transform="translate(0 '+y+')" color="'+(offset===0||offset===-1?'#00755d':'#242930')+'">'
+      svg+='<path d="'+(up?'M5 0v-31':'M-5 0v31')+'" stroke="currentColor" stroke-width="1.5"/>'
+      svg+='<ellipse rx="5.6" ry="3.3" transform="rotate(-23)" fill="#faf6ee" stroke="currentColor" stroke-width="2.3"/></g>'
+    }
+    // Middle C sits one ledger line below the treble staff.
+    const ys=treble.map(i=>85-(i-7)*4.5)
+    svg+='<g class="'+(hands.selectedIndex===1?'muted':'')+'" color="'+(offset===0?'#ae4812':'#242930')+'">'
+    if(ys[0]>=85) svg+='<path d="M-10 85H10" stroke="currentColor"/>'
+    svg+='<path d="M5 '+ys[0]+'V'+(ys[2]-30)+'" stroke="currentColor" stroke-width="1.5"/>'
+    for(const y of ys) svg+='<ellipse cy="'+y+'" rx="6" ry="4.3" transform="rotate(-21 0 '+y+')" fill="currentColor"/>'
+    svg+='</g></g>'
+  }
+  if(!repeat) svg+='<path d="M'+((length-beat)*beatWidth-29)+' 40v108m5 0V40" stroke="currentColor" stroke-width="2"/>'
+  music.innerHTML=svg
+}
 function draw(){
+  drawScore()
   const index = Math.floor(beat/2), chord = song[index], active = notes(chord)
   const upcoming = song[index+1] || (repeat?song[0]:'End')
   byId('next').textContent='Next · '+upcoming
@@ -150,6 +205,7 @@ function draw(){
   move(0)
 }
 function move(fraction){
+  music.style.transform='translateX('+(-fraction*beatWidth)+'px)'
   track.style.transform='translateY('+fraction*100/6+'%)'
   chart.style.setProperty('--progress',(beat%2+fraction)*50+'%')
 }
@@ -172,6 +228,7 @@ function strike(){
 function pause(){
   cancelAnimationFrame(frame)
   running=false
+  wrapped=false
   play.textContent='▶ Play'
   silence()
   beat-=beat%2
@@ -186,6 +243,7 @@ function tick(){
     if(beat===song.length*2){
       beat=0
       if(!repeat) return pause()
+      wrapped=true
     }
     draw()
     strike()
