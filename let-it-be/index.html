@@ -26,9 +26,8 @@ label{display:flex;align-items:center;gap:5px;color:#afb4bb}
 #timeline{display:flex;align-items:center;gap:10px;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 #timeline button{height:32px;padding:0 10px}
 #position{min-width:0;flex:1;accent-color:var(--mint);cursor:pointer;height:28px;margin:0;touch-action:none}
-#chart{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-bottom:18px}
-#chart button{position:relative;overflow:hidden;font-size:18px;color:#c1c5cb;padding:0}
-#chart:has(:nth-child(17)){max-height:93px;overflow-y:auto}
+#chart{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--gap);margin-bottom:18px;--row:44px;--gap:5px;--font:18px}
+#chart button{position:relative;overflow:hidden;color:#c1c5cb;padding:0;height:calc(var(--row)*var(--size));font-size:calc(var(--font)*max(.85,var(--size)))}
 #chart .current{color:white;background:#35413f;border-color:var(--mint)}
 .current:after{content:"";position:absolute;bottom:0;left:0;height:3px;background:var(--mint);width:var(--progress)}
 .row{margin:12px 0;font-size:14px}
@@ -40,7 +39,7 @@ label{display:flex;align-items:center;gap:5px;color:#afb4bb}
 #music{left:var(--cursor);overflow:visible;will-change:transform}
 #score:before{content:"";position:absolute;left:var(--cursor);top:5px;bottom:5px;width:36px;margin-left:-18px;background:#bcebdd;border-radius:7px}
 #score .muted{opacity:.26}
-#roll{position:relative;height:clamp(162px,22vh,300px);overflow:hidden;background:linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0 / calc(100% / 15) 100%}
+#roll{position:relative;overflow:hidden;background:linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0 / calc(100% / 15) 100%}
 #roll{touch-action:none;user-select:none;cursor:grab}
 #roll:active{cursor:grabbing}
 #roll:after{content:"";position:absolute;inset:0;background:linear-gradient(#191d22c9,transparent 28%);pointer-events:none}
@@ -49,7 +48,7 @@ label{display:flex;align-items:center;gap:5px;color:#afb4bb}
 .change{border-color:#ffffff40}
 .note{position:absolute;bottom:4px;height:calc(100% - 8px);width:6%;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:650;color:#202122;background:var(--gold)}
 .bass{background:var(--mint);height:calc(200% - 8px)}
-#keys{display:flex;position:relative;height:clamp(115px,16vh,190px);border-top:3px solid #f6e9ce}
+#keys{display:flex;position:relative;border-top:3px solid #f6e9ce}
 #keys button{padding:0;border-radius:0 0 6px 6px;border:1px solid #25272b;color:#55585a;height:100%;background:linear-gradient(#cbc9c6,#fffdf6 60%);box-shadow:inset 0 -6px #0002;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;padding-bottom:14px;touch-action:none}
 #keys .sharp{position:absolute;top:0;height:59%;width:4%;background:linear-gradient(#121317,#2d3035);box-shadow:inset 0 -7px #101114,0 3px 4px #0005}
 #keys .lit{background:var(--gold);color:#31231b;font-weight:bold}
@@ -58,16 +57,35 @@ label{display:flex;align-items:center;gap:5px;color:#afb4bb}
 .note.flat{width:4%;font-size:12px;box-shadow:inset 0 0 0 2px #0004}
 #keys button:active{filter:brightness(.72)}
 footer{margin-top:18px;text-align:center;font-size:14px}
+#layoutToggle[aria-expanded=true]{color:var(--mint);border-color:var(--mint)}
+#layout{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:14px;align-items:center;width:100%;padding:12px;background:#191d22;border-radius:12px}
+#layout label{display:grid;grid-template-columns:1fr auto;gap:2px;color:inherit;font-size:13px}
+#layout input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--mint);height:28px;cursor:pointer}
+#layout output{color:var(--mint);font-variant-numeric:tabular-nums}
+#layout button{font-size:13px;height:34px}
+[hidden]{display:none!important}
+#chart:has(:nth-child(17)),#chart.large{max-height:calc(2*var(--row)*var(--size) + var(--gap));overflow-y:auto}
+#chart.large{grid-template-columns:repeat(4,minmax(0,1fr))}
+#score{zoom:var(--size)}
+#roll{height:calc(clamp(162px,22vh,300px)*var(--size))}
+#roll.compact .note{bottom:2px;height:calc(100% - 4px);font-size:11px}
+#roll.compact .bass{height:calc(200% - 4px)}
+#keys{height:calc(clamp(115px,16vh,190px)*var(--size))}
+#keys.compact button{padding-bottom:7px;font-size:11px}
+#instrument:has(#roll[hidden] + #keys[hidden]){display:none}
+@media(max-width:850px){
+#layout{grid-template-columns:1fr 1fr;gap:6px 18px}
+#layout button{grid-column:1/-1}
+}
 @media(max-width:690px){
 main{padding:14px 12px}header{align-items:end;position:relative}header>div{width:100%}#section{position:absolute;right:0;top:0;height:30px}#title{margin-top:16px;font-size:clamp(23px,7.3vw,36px)}p,button,select,main{font-size:13px}
 button,select{padding:0 9px}nav{gap:6px;margin:18px 0 12px}#play{width:80px}
 #speed{margin:0}#hands{margin-left:auto}#timeline{gap:6px}
 nav button,nav select,#tempo{height:36px}#tempo{width:63px}
-#chart{gap:3px;margin-bottom:10px}#chart button{font-size:clamp(10px,3.1vw,15px);border-radius:6px;height:32px}
-#chart:has(:nth-child(17)){max-height:67px}
+#chart{margin-bottom:10px;--gap:3px;--row:32px;--font:clamp(11px,3.1vw,15px)}#chart button{border-radius:6px}
 .note.flat{font-size:10px}
-.legend{gap:10px}.row,footer{font-size:12px}#keys button{font-size:11px}#roll{height:20vh}
-.note{border-radius:4px}#keys{height:14vh;min-height:108px}
+.legend{gap:10px}.row,footer{font-size:12px}#keys button{font-size:11px}#roll{height:calc(max(148px,20vh)*var(--size))}
+.note{border-radius:4px}#keys{height:calc(max(108px,14vh)*var(--size))}
 }
 </style>
 </head>
@@ -95,7 +113,11 @@ nav button,nav select,#tempo{height:36px}#tempo{width:63px}
 <input type="range" id="position" aria-label="Playback position" min="0" step="any">
 <span id="duration"></span>
 <button id="forward" aria-label="Forward 5 seconds">+5s</button>
+<button id="layoutToggle" aria-expanded="false" aria-controls="layout">Layout</button>
 </div>
+<section id="layout" aria-label="Section sizes" data-pc-anchor="layout" hidden>
+<button id="resetSizes">Reset sizes</button>
+</section>
 </nav>
 <section aria-label="Chord sequence" id="chart" data-pc-anchor="chords"></section>
 <section id="score" aria-label="Scrolling sheet music in 4/4" data-pc-anchor="score">
@@ -204,7 +226,7 @@ const music=byId('music'), beatWidth=58
 function drawScore(){
   let svg=''
   const length=song.length*2
-  for(let offset=-4;offset<=17;offset++){
+  for(let offset=-7;offset<=26;offset++){
     const b=beat+offset
     if((b<0 && !wrapped) || (!repeat && b>=length)) continue
     const index=Math.floor((b+length)%length/2)
@@ -428,6 +450,49 @@ title.onchange=()=>{
 const requested=new URLSearchParams(location.search).get('song')
 title.selectedIndex=Math.max(0,library.findIndex(item=>item.title===requested))
 title.onchange()
+const layout=byId('layout'), toggle=byId('layoutToggle')
+toggle.onclick=()=>{
+  layout.hidden=!layout.hidden
+  toggle.setAttribute('aria-expanded',!layout.hidden)
+}
+let sizes={}
+try{sizes=JSON.parse(localStorage.getItem('pianoSizes')) || {}}catch{}
+const panels={chart:'Chords',score:'Sheet music',roll:'Falling notes',keys:'Keyboard'}
+for(const [id,name] of Object.entries(panels)){
+  const label=document.createElement('label')
+  const slider=document.createElement('input'), value=document.createElement('output')
+  slider.type='range'
+  // The first step hides the panel. Visible sizes run from 60% to 180%.
+  slider.min=55
+  slider.max=180
+  slider.step=5
+  slider.value=sizes[id] ?? 100
+  slider.setAttribute('aria-label',name+' size')
+  label.append(name,value,slider)
+  layout.insertBefore(label,byId('resetSizes'))
+  function resize(){
+    const panel=byId(id), size=Number(slider.value)
+    panel.hidden=size===Number(slider.min)
+    panel.style.setProperty('--size',size/100)
+    panel.classList.toggle('compact',size<90)
+    panel.classList.toggle('large',size>110)
+    value.textContent=panel.hidden?'Hidden':size+'%'
+    slider.setAttribute('aria-valuetext',value.textContent)
+    sizes[id]=size
+  }
+  resize()
+  slider.oninput=()=>{
+    resize()
+    if(id==='chart') draw()
+    try{localStorage.setItem('pianoSizes',JSON.stringify(sizes))}catch{}
+  }
+}
+byId('resetSizes').onclick=()=>{
+  for(const slider of layout.querySelectorAll('input')){
+    slider.value=100
+    slider.oninput()
+  }
+}
 </script>
 </body>
 </html>
