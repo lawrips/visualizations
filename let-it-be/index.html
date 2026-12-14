@@ -20,9 +20,12 @@ button:hover,select:hover{border-color:#939da6}
 button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
 #play{background:var(--mint);color:#122724;font-weight:700;width:106px}
 nav{margin:16px 0 12px;flex-wrap:wrap}
-label{display:flex;align-items:center;gap:8px;margin-left:auto;font-variant-numeric:tabular-nums}
-input{width:130px;accent-color:var(--mint)}
-output{min-width:64px}
+label{display:flex;align-items:center;gap:5px;color:#afb4bb}
+#speed{margin-left:auto}
+#tempo{width:72px;background:#21252b;border:1px solid var(--line);color:inherit;font:inherit;height:44px;border-radius:10px;padding-left:8px}
+#timeline{display:flex;align-items:center;gap:10px;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+#timeline button{height:32px;padding:0 10px}
+#position{min-width:0;flex:1;accent-color:var(--mint);cursor:pointer;height:28px;margin:0;touch-action:none}
 #chart{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-bottom:18px}
 #chart button{position:relative;overflow:hidden;font-size:18px;color:#c1c5cb;padding:0}
 #chart:has(:nth-child(17)){max-height:93px;overflow-y:auto}
@@ -56,7 +59,8 @@ footer{margin-top:18px;text-align:center;font-size:14px}
 @media(max-width:690px){
 main{padding:14px 12px}header{align-items:end;position:relative}header>div{width:100%}#section{position:absolute;right:0;top:0;height:30px}#title{margin-top:16px;font-size:clamp(23px,7.3vw,36px)}p,button,select,main{font-size:13px}
 button,select{padding:0 9px}nav{gap:6px;margin:18px 0 12px}#play{width:80px}
-label{order:1;flex:1;margin-left:6px}input{min-width:45px;width:100%;flex:1}
+#speed{margin:0}#hands{margin-left:auto}#timeline{gap:6px}
+nav button,nav select,#tempo{height:36px}#tempo{width:63px}
 #chart{gap:3px;margin-bottom:10px}#chart button{font-size:clamp(10px,3.1vw,15px);border-radius:6px;height:32px}
 #chart:has(:nth-child(17)){max-height:67px}
 .note.flat{font-size:10px}
@@ -76,8 +80,20 @@ label{order:1;flex:1;margin-left:6px}input{min-width:45px;width:100%;flex:1}
 <button id="back" aria-label="Previous chord">←</button>
 <button id="step">Next chord →</button>
 <button id="loop" aria-pressed="true">↻ Loop</button>
-<label><input id="tempo" aria-label="Tempo" type="range" min="35" max="90" value="55"><output id="speed">55 bpm</output></label>
+<select id="speed" aria-label="Playback speed">
+<option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option>
+<option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+<option value="" disabled>Custom</option>
+</select>
+<label><input id="tempo" aria-label="Tempo in beats per minute" type="number" min="20" max="240" step="any"> BPM</label>
 <select id="hands" aria-label="Hands"><option>Both hands</option><option>Left only</option><option>Right only</option></select>
+<div id="timeline" data-pc-anchor="timeline">
+<button id="rewind" aria-label="Back 5 seconds">−5s</button>
+<span id="elapsed">0:00</span>
+<input type="range" id="position" aria-label="Playback position" min="0" step="any">
+<span id="duration"></span>
+<button id="forward" aria-label="Forward 5 seconds">+5s</button>
+</div>
 </nav>
 <section aria-label="Chord sequence" id="chart" data-pc-anchor="chords"></section>
 <section id="score" aria-label="Scrolling sheet music in 4/4" data-pc-anchor="score">
@@ -113,13 +129,13 @@ const section = byId('section'), hands = byId('hands'), tempo = byId('tempo')
 const chart = byId('chart'), track = byId('track'), play = byId('play'), loop = byId('loop')
 const title=byId('title')
 const library=[
-  {title:'Let It Be',artist:'The Beatles',
+  {title:'Let It Be',artist:'The Beatles',bpm:70,
    verse:'C G Am F C G F C',chorus:'Am G F C C G F C'},
-  {title:'A Whiter Shade of Pale',artist:'Procol Harum',
+  {title:'A Whiter Shade of Pale',artist:'Procol Harum',bpm:75,
    verse:'C C/B Am Am/G F F/E Dm Dm/C G G/F Em G/D C Am F G',
    chorus:'C C/B Am Am/G F F/E Dm Dm/C G G/F Em G/D C F G G7',
    shapes:{C:[7,9,11,14],'C/B':[6,9,11,14],Am:[5,9,12,14],'Am/G':[4,9,12,14]}},
-  {title:'Rocket Man',artist:'Elton John',
+  {title:'Rocket Man',artist:'Elton John',bpm:69,
    verse:'Gm Gm C7 C7 Gm Gm C7 C7 E♭ B♭/D Cm Cm/B♭ F F F F',
    chorus:'B♭ B♭ E♭ E♭ B♭ B♭ E♭ B♭/D C7 C7 E♭ E♭ B♭ B♭ E♭ E♭'}
 ]
@@ -136,6 +152,12 @@ const labelOf = i => 'CDEFGAB'[Math.ceil(i)%7]+(Number.isInteger(i)?'':'♭')
 const nameOf = i => labelOf(i) + (3+Math.floor(i/7))
 const pitch = i => 48 + Math.floor(i/7)*12 + [0,2,4,5,7,9,11][Math.floor(i)%7] + (Number.isInteger(i)?0:1)
 let shapes, song, beat = 0, running = false, repeat = true, wrapped = false, start, frame, audio, bus
+const position=byId('position'), speed=byId('speed')
+let baseBpm, bpm, fraction=0, scrubbing=false, resumeAfterDrag=false
+function clock(seconds){
+  const s=Math.floor(seconds)
+  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+}
 const keys = new Map()
 function sound(midi, seconds, target){
   audio ??= new AudioContext()
@@ -246,9 +268,14 @@ function draw(){
     html+='</div>'
   }
   track.innerHTML=html
-  move(0)
+  move(fraction)
 }
-function move(fraction){
+function move(progress){
+  fraction=progress
+  const seconds=(beat+fraction)*60/baseBpm
+  position.value=seconds
+  byId('elapsed').textContent=clock(seconds)
+  position.setAttribute('aria-valuetext',clock(seconds)+' of '+clock(position.max))
   music.style.transform='translateX('+(-fraction*beatWidth)+'px)'
   track.style.transform='translateY('+fraction*100/6+'%)'
   chart.style.setProperty('--progress',(beat%2+fraction)*50+'%')
@@ -259,55 +286,77 @@ function silence(){
     bus=null
   }
 }
-function strike(){
+function strike(resuming=false){
   audio ??= new AudioContext()
   if(!bus){
     bus=audio.createGain()
     bus.connect(audio.destination)
   }
   for(const {key,left} of notes(song[Math.floor(beat/2)])){
-    if(!left || beat%2===0) sound(pitch(key),(left?2:1)*60/tempo.value,bus)
+    const remaining=(left?2-beat%2:1)-fraction
+    if((resuming || !left || beat%2===0) && remaining>0.02)
+      sound(pitch(key),remaining*60/bpm,bus)
   }
 }
 function pause(){
   cancelAnimationFrame(frame)
   running=false
-  wrapped=false
   play.textContent='▶ Play'
   silence()
-  beat-=beat%2
-  draw()
 }
 function tick(){
-  const duration=60000/tempo.value, now=performance.now()
+  const duration=60000/bpm, now=performance.now()
   if(now-start>=duration){
-    start+=duration
-    if(now-start>=duration) start=now
-    beat++
-    if(beat===song.length*2){
-      beat=0
-      if(!repeat) return pause()
+    const steps=Math.floor((now-start)/duration)
+    start+=steps*duration
+    beat+=steps
+    if(beat>=song.length*2){
+      if(!repeat) return jump(song.length*2,false)
+      beat%=song.length*2
       wrapped=true
     }
+    fraction=0
     draw()
-    strike()
+    strike(steps>1)
   }
   move((now-start)/duration)
   frame=requestAnimationFrame(tick)
 }
 function begin(){
+  if(fraction===1) jump(0,false)
   running=true
   play.textContent='Ⅱ Pause'
-  strike()
-  start=performance.now()
+  strike(true)
+  start=performance.now()-fraction*60000/bpm
   tick()
 }
-function seek(index,resume=false){
-  beat=((index+song.length)%song.length)*2
+function jump(target,resume){
   pause()
-  if(resume) begin()
-  else strike()
+  wrapped=false
+  const value=Math.max(0,Math.min(target,song.length*2))
+  beat=Math.min(Math.floor(value),song.length*2-1)
+  fraction=value-beat
+  draw()
+  if(resume && fraction<1) begin()
 }
+function seek(index,resume=false){
+  jump(((index+song.length)%song.length)*2,resume)
+  if(!resume) strike()
+}
+position.oninput=()=>{
+  if(!scrubbing){
+    resumeAfterDrag=running
+    scrubbing=true
+  }
+  // Range inputs can round the final timestamp just below the exact duration.
+  jump(position.max-position.value<0.001?song.length*2:position.value*baseBpm/60,false)
+}
+position.onchange=()=>{
+  if(scrubbing && resumeAfterDrag && fraction<1) begin()
+  scrubbing=false
+}
+byId('rewind').onclick=()=>jump(beat+fraction-5*baseBpm/60,running)
+byId('forward').onclick=()=>jump(beat+fraction+5*baseBpm/60,running)
 play.onclick=()=>running?pause():begin()
 byId('back').onclick=()=>seek(Math.floor(beat/2)-1)
 byId('step').onclick=()=>seek(Math.floor(beat/2)+1)
@@ -316,8 +365,15 @@ loop.onclick=()=>{
   loop.setAttribute('aria-pressed',repeat)
   draw()
 }
-tempo.oninput=()=>byId('speed').textContent=tempo.value+' bpm'
-hands.onchange=()=>seek(Math.floor(beat/2),running)
+function setTempo(value){
+  bpm=value
+  tempo.value=bpm
+  speed.value=Array.from(speed.options).find(o=>o.value*baseBpm===bpm)?.value ?? ''
+  if(running) start=performance.now()-fraction*60000/bpm
+}
+speed.onchange=()=>setTempo(speed.value*baseBpm)
+tempo.onchange=()=>setTempo(tempo.value && tempo.validity.valid?Number(tempo.value):bpm)
+hands.onchange=()=>jump(beat+fraction,running)
 section.onchange=()=>{
   const resume=running
   const item=library[title.selectedIndex]
@@ -326,6 +382,8 @@ section.onchange=()=>{
   shapes={...common,...item.shapes}
   const verse=item.verse.split(' '), chorus=item.chorus.split(' ')
   song=[verse,chorus,verse.concat(chorus)][section.selectedIndex]
+  position.max=song.length*120/baseBpm
+  byId('duration').textContent=clock(position.max)
   chart.replaceChildren(...song.map((chord,i)=>{
     const el=document.createElement('button')
     el.textContent=chord
@@ -334,14 +392,16 @@ section.onchange=()=>{
     el.onclick=()=>seek(i,running)
     return el
   }))
-  beat=0
-  pause()
-  if(resume) begin()
+  jump(0,resume)
 }
-title.onchange=section.onchange
+title.onchange=()=>{
+  baseBpm=library[title.selectedIndex].bpm
+  setTempo(baseBpm)
+  section.onchange()
+}
 const requested=new URLSearchParams(location.search).get('song')
 title.selectedIndex=Math.max(0,library.findIndex(item=>item.title===requested))
-section.onchange()
+title.onchange()
 </script>
 </body>
 </html>
