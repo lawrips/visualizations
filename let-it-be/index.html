@@ -41,6 +41,8 @@ label{display:flex;align-items:center;gap:5px;color:#afb4bb}
 #score:before{content:"";position:absolute;left:var(--cursor);top:5px;bottom:5px;width:36px;margin-left:-18px;background:#bcebdd;border-radius:7px}
 #score .muted{opacity:.26}
 #roll{position:relative;height:clamp(162px,22vh,300px);overflow:hidden;background:linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0 / calc(100% / 15) 100%}
+#roll{touch-action:none;user-select:none;cursor:grab}
+#roll:active{cursor:grabbing}
 #roll:after{content:"";position:absolute;inset:0;background:linear-gradient(#191d22c9,transparent 28%);pointer-events:none}
 #track{position:absolute;inset:0}
 .beat{position:absolute;width:100%;height:16.666667%;border-bottom:1px solid #ffffff14}
@@ -117,11 +119,11 @@ nav button,nav select,#tempo{height:36px}#tempo{width:63px}
 </section>
 <div class="row"><div class="legend"><span class="left" id="lh"></span><span class="right" id="rh"></span></div><span id="next"></span></div>
 <section aria-label="Piano roll and playable keys" id="instrument" data-pc-anchor="piano">
-<div id="roll"><div id="track"></div></div>
+<div id="roll" data-pc-anchor="roll" title="Drag down to advance or up to rewind"><div id="track"></div></div>
 <div id="keys"></div>
 </section>
 <footer><p>Press the keys as the bars reach the line. Hold the bass for two beats and play the right hand twice.</p>
-<p>Middle C is C4. Tap any key to hear it.</p></footer>
+<p>Drag the falling notes down to advance or up to rewind. Middle C is C4. Tap any key to hear it.</p></footer>
 </main>
 <script>
 const byId = id => document.getElementById(id)
@@ -343,17 +345,41 @@ function seek(index,resume=false){
   jump(((index+song.length)%song.length)*2,resume)
   if(!resume) strike()
 }
-position.oninput=()=>{
+function scrub(target){
   if(!scrubbing){
     resumeAfterDrag=running
     scrubbing=true
+    pause()
   }
-  // Range inputs can round the final timestamp just below the exact duration.
-  jump(position.max-position.value<0.001?song.length*2:position.value*baseBpm/60,false)
+  if(target>=beat && target<beat+1) move(target-beat)
+  else jump(target,false)
 }
-position.onchange=()=>{
+position.oninput=()=>{
+  // Range inputs can round the final timestamp just below the exact duration.
+  scrub(position.max-position.value<0.001?song.length*2:position.value*baseBpm/60)
+}
+function finishScrub(){
   if(scrubbing && resumeAfterDrag && fraction<1) begin()
   scrubbing=false
+}
+position.onchange=finishScrub
+const roll=byId('roll')
+let drag
+roll.onpointerdown=e=>{
+  if(e.button!==0 || !e.isPrimary || drag || scrubbing) return
+  roll.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,y:e.clientY,origin:beat+fraction,pixelsPerBeat:roll.getBoundingClientRect().height/6}
+}
+roll.onpointermove=e=>{
+  if(e.pointerId!==drag?.id) return
+  const distance=e.clientY-drag.y
+  if(!scrubbing && Math.abs(distance)<3) return
+  scrub(drag.origin+distance/drag.pixelsPerBeat)
+}
+roll.onlostpointercapture=e=>{
+  if(e.pointerId!==drag?.id) return
+  drag=null
+  finishScrub()
 }
 byId('rewind').onclick=()=>jump(beat+fraction-5*baseBpm/60,running)
 byId('forward').onclick=()=>jump(beat+fraction+5*baseBpm/60,running)
