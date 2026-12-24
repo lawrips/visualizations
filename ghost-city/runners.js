@@ -9,7 +9,7 @@ export function makePack(scene,uniforms){
   const joint=new T.InstancedBufferAttribute(new Float32Array(limit*18*16),16)
   const hue=new T.InstancedBufferAttribute(new Float32Array(limit*18*3),3)
   const wake=new T.InstancedBufferAttribute(new Float32Array(limit*2),2,false,18)
-  const seeds=new Float32Array(224*3)
+  const seeds=new Float32Array(392*3)
   let seed=39
   for(let i=0;i<seeds.length;i++)seeds[i]=(seed=seed*16807%2147483647)/2147483647
   cloud.setAttribute('position',new T.BufferAttribute(seeds,3))
@@ -143,7 +143,7 @@ export function makePack(scene,uniforms){
       if(count>=limit*18)break
     }
     cloud.instanceCount=count
-    cloud.setDrawRange(0,Math.round(T.MathUtils.clamp(850/camera.position.y,14,224)))
+    cloud.setDrawRange(0,Math.round(T.MathUtils.clamp(1488/camera.position.y,25,cloud.attributes.position.count)))
     wake.needsUpdate=joint.needsUpdate=hue.needsUpdate=true
   }
 }

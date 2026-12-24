@@ -155,7 +155,7 @@ export function drawCity(canvas,camera,scene,time){
       const a=part(-half),b=part(half)
       let seed=j+37
       const rand=()=> (seed=seed*16807%2147483647)/2147483647
-      const n=Math.max(2,Math.min(280,Math.ceil(radius*(Math.hypot(a[0]-b[0],a[1]-b[1])+radius)*.5)))
+      const n=Math.max(4,Math.min(490,Math.ceil(radius*(Math.hypot(a[0]-b[0],a[1]-b[1])+radius)*.875)))
       for(let m=0;m<n;m++){
         const angle=rand()*6.283+time*.35,t=rand(),r=rand()**.65*radius*1.13
         const age=rand()<.12?(t+time*1.45)%1:0
