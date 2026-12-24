@@ -5,6 +5,7 @@ import {sampleRunner} from '../ghost-race/src/sample.js'
 import {makeCity,bend,length,yaw} from './city.js'
 import {makePack} from './runners.js'
 import {drawCity} from './canvas.js'
+import {progress,standings} from './pace.mjs'
 
 const $=id=>document.getElementById(id)
 const canvas=$('stage')
@@ -22,7 +23,7 @@ const frame=new T.WebGLRenderTarget(1,1,{
   generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter
 })
 const uniforms={reflection:{value:mirror.texture},resolution:{value:new T.Vector2()},mirror:{value:0},time:{value:0},image:{value:frame.texture}}
-const {deck,traffic}=makeCity(scene,uniforms), pose=makePack(scene)
+const {deck,traffic}=makeCity(scene,uniforms), pose=makePack(scene,uniforms)
 const screen=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   uniforms,depthTest:false,depthWrite:false,
@@ -63,15 +64,20 @@ addEventListener('resize',resize)
 const format=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
 const pretty=g=>new Date(g.iso+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 const demo=sampleRunner({level:'regular',years:3,seed:42,today:new Date('2026-12-01')})
-let races,race,field,focus,latest,clock=0,end=1,playing=true,view='city',intro=0
+const efforts=JSON.parse($('efforts').textContent)
+let adjusted=false
+let races,race,field,order,focus,latest,clock=0,end=1,playing=true,view='city',intro=0
 const palette=['58e6ff','7b9bff','c896ff','ff6495','ffab48','ff794a']
 function dataset(data){
-  const list=buildRaces(data.runs,{includeIndoor:true})
+  const list=data===efforts ? efforts : buildRaces(data.runs,{includeIndoor:true})
   if(!list.length)return message('Include at least three runs within 12% of the same race distance.')
   races=list
   $('race').replaceChildren(...races.map(r=>new Option(r.label,r.key)))
   $('race').value=(races.find(r=>r.key==='5k')||races[0]).key
-  $('demo').hidden=data===demo
+  $('demo').hidden=data===(efforts||demo)
+  $('demo').textContent=efforts?'My runs':'Demo'
+  $('pace').hidden=data!==efforts
+  $('load').textContent=efforts?'Load ↑':'Load runs ↑'
   setup()
 }
 function setup(){
@@ -79,11 +85,13 @@ function setup(){
   field=race.ghosts.map((g,i)=>{
     const col=palette[Math.min(5,Math.floor(i*6/race.ghosts.length))]
     const color=new T.Color().setRGB(...col.match(/../g).map(c=>parseInt(c,16)/215))
-    return {...g,color,phase:i*4.78,dateText:pretty(g)}
+    const splits=adjusted?g.gap:g.raw
+    return {...g,color,phase:i*4.78,dateText:pretty(g),splits,finish:splits?.at(-1)??g.finish}
   })
   latest=field.at(-1)
   latest.color.setRGB(1.08,1.18,1.26)
   field.sort((a,b)=>a.finish-b.finish)
+  order=field.slice()
   field.forEach((g,i)=>{
     g.rank=i+1
     g.lane=(((i*13)%19)-9)*.94
@@ -97,7 +105,7 @@ function setup(){
     btn.dataset.pcAnchor='run-'+g.id
     btn.innerHTML='<b>'+g.rank+'</b><span>'+g.dateText+(g===latest?' •':'')+'</span><span></span>'
     btn.onclick=()=>follow(g)
-    g.label=btn.lastChild
+    g.rowButton=btn
     return btn
   }))
   reset()
@@ -135,11 +143,17 @@ $('play').onclick=()=>{if(clock>=end)return reset();play(!playing)}
 $('reset').onclick=reset
 $('timeline').oninput=e=>{clock=+e.target.value}
 $('race').onchange=setup
-$('leader').onclick=()=>follow(field[0])
+$('leader').onclick=()=>follow(order[0])
 $('latest').onclick=()=>follow(latest)
-$('next').onclick=()=>follow(field[focus.rank%field.length])
+$('next').onclick=()=>follow(order[focus.rank%order.length])
 $('load').onclick=()=>$('file').click()
-$('demo').onclick=()=>dataset(demo)
+$('demo').onclick=()=>dataset(efforts||demo)
+$('pace').onclick=()=>{
+  adjusted=!adjusted
+  $('pace').textContent=adjusted?'Adjusted':'Raw pace'
+  $('pace').ariaPressed=String(adjusted)
+  setup()
+}
 $('file').onchange=async e=>{
   const file=e.target.files[0]
   if(!file)return
@@ -212,14 +226,18 @@ function hud(){
   $('timeline').value=clock
   $('timeline').style.setProperty('--pct',clock/end*100+'%')
   $('timer').textContent=format(clock)
-  $('status').textContent=(clock>=end?'Results':$('demo').hidden?'Demo':'Race')+' / '+field.length+' ghosts'
+  $('status').textContent=(clock>=end?'Results':races===efforts?'Best efforts':$('demo').hidden?'Demo':'Race')+' / '+field.length+' ghosts'
   $('focus').textContent=focus.dateText
   $('tag').textContent=(focus===latest?'Latest':focus.rank===1?'Leader':'Following')+'   /   #'+focus.rank
-  $('gap').textContent=format(focus.finish/race.km)+' /km  ·  '+(clock>=focus.finish?'Finished '+format(focus.finish):(race.km*clock/focus.finish).toFixed(2)+' km')
+  const done=clock>=focus.finish
+  $('gap').textContent=format(Math.round(done?focus.finish/race.km:focus.pace))+' /km  ·  '+(done?'Finished '+format(focus.finish):(race.km*focus.fraction).toFixed(2)+' km')
   $('hint').style.opacity=(view==='city'||view==='drone')&&clock<end ? .95 : 0
-  if(!$('panel').hidden)for(const g of field){
-    g.label.textContent=clock>=g.finish?format(g.finish):'−'+Math.round((Math.min(1,clock/field[0].finish)-clock/g.finish)*race.meters)+' m'
-    g.label.parentNode.ariaPressed=String(g===focus)
+  if(!$('panel').hidden)for(const g of order){
+    const btn=g.rowButton
+    if($('ranks').children[g.rank-1]!==btn)$('ranks').insertBefore(btn,$('ranks').children[g.rank-1])
+    btn.firstChild.textContent=g.rank
+    btn.lastChild.textContent=clock>=g.finish?format(g.finish):g.rank===1?format(Math.round(g.pace))+'/km':'−'+Math.round((order[0].fraction-g.fraction)*race.km*1000)+' m'
+    btn.ariaPressed=String(g===focus)
   }
 }
 let previous=null,lastUpdate=-1000
@@ -234,7 +252,8 @@ function tick(now){
     if(clock>=end){play(false);board(true)}
   }
   for(const g of field){
-    const fraction=Math.min(1,clock/g.finish)
+    progress(g,clock,race.km)
+    const fraction=g.fraction
     const rollout=27-1.55*(g.row%15)
     const beyond=Math.max(0,clock-g.finish)*length/g.finish
     g.moving=beyond<rollout
@@ -243,11 +262,15 @@ function tick(now){
     // Two steps per stride, 90 strides per real minute at every playback speed.
     if(playing)g.phase+=dt*3*Math.PI
   }
+  if(races===efforts){
+    order.sort(standings)
+    order.forEach((g,i)=>{g.rank=i+1})
+  }
   direct(dt)
   traffic(uniforms.time.value)
   pose(field,clock,focus,view,camera)
   if(renderer)renderScene()
-  else drawCity(canvas,camera,scene)
+  else drawCity(canvas,camera,scene,uniforms.time.value)
   if(now-lastUpdate>90){hud();lastUpdate=now}
   requestAnimationFrame(tick)
 }
@@ -266,15 +289,16 @@ function renderScene(){
   renderer.setRenderTarget(null)
   renderer.render(screen,ortho)
 }
-dataset(demo)
+dataset(efforts||demo)
 requestAnimationFrame(tick)
 
 import('/_basato/comments/v1.js').then(({comments})=>comments.setHost({
-  getContext:()=>({race:race.key,mode:view,clock,id:focus.id}),
-  matchesContext:c=>c.race===race.key&&c.mode===view&&c.id===focus.id,
+  getContext:()=>({race:race.key,mode:view,clock,id:focus.id,adjusted}),
+  matchesContext:c=>c.race===race.key&&c.mode===view&&c.id===focus.id&&!!c.adjusted===adjusted,
   describeContext:c=>c.race+' · '+c.mode+' · '+format(c.clock),
   applyContext:c=>{
     if(!races.some(r=>r.key===c.race))return
+    if(!!c.adjusted!==adjusted)$('pace').click()
     $('race').value=c.race;setup();play(false)
     focus=field.find(g=>g.id===c.id)||latest
     clock=Math.min(end,c.clock);setMode(c.mode==='auto'?'city':c.mode)

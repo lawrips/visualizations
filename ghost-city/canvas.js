@@ -16,7 +16,7 @@ function facade(){
   c.fillStyle='#ff7137';c.fillRect(8,0,2,213)
   return tile
 }
-export function drawCity(canvas,camera,scene){
+export function drawCity(canvas,camera,scene,time){
   const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height
   camera.updateMatrixWorld()
   const m=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements
@@ -139,21 +139,37 @@ export function drawCity(canvas,camera,scene){
   }
   for(const [d,i,x,y] of people.sort((a,b)=>b[0]-a[0])){
     const rgb=[0,1,2].map(j=>Math.min(255,Math.round(255*colors[i*3+j])))
-    const tint='rgb('+rgb.join(',')+')'
     const unit=h*camera.projectionMatrix.elements[5]/(2*d)
     const reflection=c.createLinearGradient(x,y+unit,x,y+2.3*unit)
     reflection.addColorStop(0,'rgba('+rgb.join(',')+',.31)')
     reflection.addColorStop(1,'transparent')
     line([x,y+unit,1],[x,y+2.3*unit,1],unit*.24,reflection)
-    for(const outline of [true,false]){
-      const color=outline?tint:'rgb('+rgb.map(v=>v*.59).join(',')+')'
-      for(let j=i;j<i+18;j++){
-        const k=j*16
-        const part=t=>project(parts[k+12]+parts[k+4]*t,parts[k+13]+parts[k+5]*t,parts[k+14]+parts[k+6]*t)
-        const width=Math.hypot(parts[k],parts[k+1],parts[k+2])
-        const half=j-i===3?.235:.67
-        line(part(-half),part(half),Math.max(.5,unit*width*(outline?1.88:1.4)),color)
+    const wake=runners.userData.wake
+    const tail=project(parts[i*16+12]+wake.getX(i/18),parts[i*16+13],parts[i*16+14]+wake.getY(i/18))
+    const tint='rgb('+rgb.join(',')+')'
+    const core='rgb('+rgb.map(v=>v*(unit<14?.74:.31)).join(',')+')'
+    let seed=i+37
+    const rand=()=> (seed=seed*16807%2147483647)/2147483647
+    for(let j=i;j<i+18;j++){
+      const k=j*16
+      const part=t=>project(parts[k+12]+parts[k+4]*t,parts[k+13]+parts[k+5]*t,parts[k+14]+parts[k+6]*t)
+      const radius=unit*Math.hypot(parts[k],parts[k+1],parts[k+2])
+      const half=j-i===3?.235:.67
+      const a=part(-half),b=part(half)
+      line(a,b,Math.max(.65,radius*1.88),core)
+      c.globalCompositeOperation='lighter'
+      c.fillStyle=tint
+      const n=Math.min(98,Math.ceil(radius*(Math.hypot(a[0]-b[0],a[1]-b[1])+radius)*.28))
+      for(let m=0;m<n;m++){
+        const angle=rand()*6.283+time*.35,t=rand(),r=Math.sqrt(rand())*radius
+        const age=rand()<.12?(t+time*1.45)%1:0
+        const size=Math.max(.8,Math.min(3,unit*(.006+.011*rand())))
+        c.globalAlpha=(.64+.33*Math.sin(time*7+angle*4))*(1-age)
+        c.fillRect(a[0]+t*(b[0]-a[0])+r*Math.cos(angle)+age*(tail[0]-x),
+          a[1]+t*(b[1]-a[1])+r*Math.sin(angle)+age*(tail[1]-y+unit*.18),size,size)
       }
+      c.globalAlpha=1
+      c.globalCompositeOperation='source-over'
     }
   }
 }
