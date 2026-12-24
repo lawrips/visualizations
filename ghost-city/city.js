@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {makeTraffic} from './traffic.js'
 
 export const length = 840
 export const bend = s => 11*Math.sin(s*.016) + 5*Math.sin(s*.028)
@@ -173,12 +174,6 @@ export function makeCity(scene, uniforms){
     for(const sign of [-1,1])box(bend(s)+sign*17,-10,-s,2,60,6,2)
     for(let j=0;j<7;j++)box(0,23.6,-s,13.8,3.2,3.7,10+j)
   }
-  for(let i=0;i<88;i++){
-    const s=rand()*1100
-    const h=rand()*63+31
-    const w=2+rand()*5
-    box(0,h,-s,w,1.2,2.25,20+i)
-  }
   // Light boxes along the viaduct, printed on procedural canvas textures.
   function sign(s,side,text,accent){
     const finish=side===0
@@ -239,8 +234,7 @@ export function makeCity(scene, uniforms){
       void main(){
         local=position;
         id=info; p=(instanceMatrix*vec4(position,1.)).xyz;
-        if(id.x>=20.)p.x+=mod(time*(9.+id.y*15.)+id.y*517.,310.)-155.;
-        else if(id.x>=10.)p.x+=mod(time*28.+abs(p.z),270.)-180.+(id.x-10.)*14.;
+        if(id.x>=10.)p.x+=mod(time*28.+abs(p.z),270.)-180.+(id.x-10.)*14.;
         n=normalize(mat3(instanceMatrix)*normal);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
@@ -274,12 +268,11 @@ export function makeCity(scene, uniforms){
           if(abs(local.y+.29)<.042)col=vec3(.24,1.2,1.92);
           if(local.x<-.43&&local.y<-.14)col=vec3(2.,.09,.012);
         }
-        if(id.x>=20.&&abs(local.x)>.35&&local.y>.19)discard;
         gl_FragColor=vec4(haze(col,p),1.);
       }`
   }),blocks.length)
   blocks.forEach(([matrix],i)=>skyline.setMatrixAt(i,matrix))
   skyline.name='skyline'
   scene.add(skyline)
-  return deck
+  return {deck,traffic:makeTraffic(scene,uniforms,air)}
 }

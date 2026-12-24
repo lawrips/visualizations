@@ -51,12 +51,13 @@ export function makePack(scene){
   const dots=new T.BufferGeometry()
   const lights=new T.Points(dots,new T.PointsMaterial({size:1.25,vertexColors:true}))
   lights.frustumCulled=false
+  lights.name='distant'
   scene.add(lights)
   return function pose(field,clock,focus,view,camera){
     count=0
     let i=0
     if(field.length>limit){
-      const byDistance=field.slice().sort((a,b)=>Math.abs(a.s-focus.s)-Math.abs(b.s-focus.s))
+      const byDistance=field.slice().sort((a,b)=>a===focus?-1:b===focus?1:Math.abs(a.s-focus.s)-Math.abs(b.s-focus.s))
       const far=byDistance.splice(limit)
       if(!dots.attributes.position||dots.attributes.position.count<far.length){
         for(const name of ['position','color'])dots.setAttribute(name,new T.BufferAttribute(new Float32Array(far.length*3),3))

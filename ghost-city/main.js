@@ -22,7 +22,7 @@ const frame=new T.WebGLRenderTarget(1,1,{
   generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter
 })
 const uniforms={reflection:{value:mirror.texture},resolution:{value:new T.Vector2()},mirror:{value:0},time:{value:0},image:{value:frame.texture}}
-const deck=makeCity(scene,uniforms), pose=makePack(scene)
+const {deck,traffic}=makeCity(scene,uniforms), pose=makePack(scene)
 const screen=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   uniforms,depthTest:false,depthWrite:false,
@@ -63,7 +63,7 @@ addEventListener('resize',resize)
 const format=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
 const pretty=g=>new Date(g.iso+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 const demo=sampleRunner({level:'regular',years:3,seed:42,today:new Date('2026-12-01')})
-let races,race,field,focus,latest,clock=0,end=1,playing=true,mode='auto',view='city',autoTime=0
+let races,race,field,focus,latest,clock=0,end=1,playing=true,view='city',intro=0
 const palette=['58e6ff','7b9bff','c896ff','ff6495','ffab48','ff794a']
 function dataset(data){
   const list=buildRaces(data.runs,{includeIndoor:true})
@@ -92,7 +92,6 @@ function setup(){
   end=field.at(-1).finish
   focus=latest
   $('timeline').max=end
-  $('speed').value=[1,5,10,15,30,60,120,300].reduce((a,b)=>Math.abs(end/b-70)<Math.abs(end/a-70)?b:a)+'×'
   $('ranks').replaceChildren(...field.map(g=>{
     const btn=document.createElement('button')
     btn.dataset.pcAnchor='run-'+g.id
@@ -109,14 +108,17 @@ function play(on){
   $('play').ariaLabel=on?'Pause':'Play'
 }
 function reset(){
-  clock=autoTime=0
+  clock=0
+  tracking=null
+  rig.splice(0,rig.length,...cityShot)
   board(false)
   play(true)
-  setMode('auto')
+  setMode('city')
+  intro=5
 }
 function setMode(name){
-  mode=name
-  if(name==='auto')autoTime=0
+  intro=0
+  view=name
   for(const b of document.querySelectorAll('[data-view]'))b.ariaPressed=String(name===b.dataset.view)
 }
 function follow(g){
@@ -129,7 +131,7 @@ function board(on){
   $('board').setAttribute('aria-expanded',String(on))
 }
 $('board').onclick=()=>board($('panel').hidden)
-$('play').onclick=()=>{if(clock>=end)clock=0;play(!playing)}
+$('play').onclick=()=>{if(clock>=end)return reset();play(!playing)}
 $('reset').onclick=reset
 $('timeline').oninput=e=>{clock=+e.target.value}
 $('race').onchange=setup
@@ -172,16 +174,15 @@ canvas.onclick=e=>{
   if(pick)follow(pick)
   else if(view==='city')follow(focus)
 }
-const rig=[0,52,118,0,-.2,0]
+const cityShot=[0,52,118,0,-.2,0]
+const rig=[...cityShot]
 let tracking=null
 const target=new T.Vector3()
 function direct(dt){
-  const sequence=['chase','drone','chase','side','first','chase','city']
-  view=mode==='auto'?(autoTime<4?'city':sequence[Math.floor((autoTime-4)/8)%sequence.length]):mode
   const narrow=camera.aspect<1
   // Lateral offset, height, setback, heading, pitch and lane weight.
   const shot={
-    city:[0,52,118,0,-.2,0],
+    city:cityShot,
     chase:[0,2.32,narrow?5.6:5.9,0,-.12,1],
     first:[0,1.665,-.18,0,-.033,1],
     drone:[0,13,23,0,-.51,.42],
@@ -215,18 +216,19 @@ function hud(){
   $('focus').textContent=focus.dateText
   $('tag').textContent=(focus===latest?'Latest':focus.rank===1?'Leader':'Following')+'   /   #'+focus.rank
   $('gap').textContent=format(focus.finish/race.km)+' /km  ·  '+(clock>=focus.finish?'Finished '+format(focus.finish):(race.km*clock/focus.finish).toFixed(2)+' km')
-  $('hint').style.opacity=view==='city'&&clock<end?.95:0
+  $('hint').style.opacity=(view==='city'||view==='drone')&&clock<end ? .95 : 0
   if(!$('panel').hidden)for(const g of field){
     g.label.textContent=clock>=g.finish?format(g.finish):'−'+Math.round((Math.min(1,clock/field[0].finish)-clock/g.finish)*race.meters)+' m'
     g.label.parentNode.ariaPressed=String(g===focus)
   }
 }
-let previous=performance.now(),lastUpdate=-1000
+let previous=null,lastUpdate=-1000
+document.addEventListener('visibilitychange',()=>{previous=null})
 function tick(now){
-  const dt=Math.min(.1,(now-previous)/1000)
+  const dt=(now-(previous??now))/1000
   previous=now
   if(playing){
-    autoTime+=dt
+    if(intro>0 && (intro-=dt)<=0)setMode('drone')
     uniforms.time.value+=dt
     clock=Math.min(end,clock+dt*parseInt($('speed').value))
     if(clock>=end){play(false);board(true)}
@@ -238,12 +240,14 @@ function tick(now){
     g.moving=beyond<rollout
     g.s=length*fraction-g.row*1.72*Math.max(0,1-fraction*5)+Math.min(rollout,beyond)
     g.x=bend(g.s)+g.lane
-    if(playing)g.phase+=dt*9.8*(field[0].finish/g.finish)**.45
+    // Two steps per stride, 90 strides per real minute at every playback speed.
+    if(playing)g.phase+=dt*3*Math.PI
   }
   direct(dt)
+  traffic(uniforms.time.value)
   pose(field,clock,focus,view,camera)
   if(renderer)renderScene()
-  else drawCity(canvas,camera,scene,uniforms.time.value)
+  else drawCity(canvas,camera,scene)
   if(now-lastUpdate>90){hud();lastUpdate=now}
   requestAnimationFrame(tick)
 }
@@ -266,14 +270,14 @@ dataset(demo)
 requestAnimationFrame(tick)
 
 import('/_basato/comments/v1.js').then(({comments})=>comments.setHost({
-  getContext:()=>({race:race.key,mode,clock,id:focus.id,autoTime}),
-  matchesContext:c=>c.race===race.key&&c.mode===mode&&c.id===focus.id,
+  getContext:()=>({race:race.key,mode:view,clock,id:focus.id}),
+  matchesContext:c=>c.race===race.key&&c.mode===view&&c.id===focus.id,
   describeContext:c=>c.race+' · '+c.mode+' · '+format(c.clock),
   applyContext:c=>{
     if(!races.some(r=>r.key===c.race))return
     $('race').value=c.race;setup();play(false)
     focus=field.find(g=>g.id===c.id)||latest
-    clock=Math.min(end,c.clock);setMode(c.mode);autoTime=c.autoTime||0
+    clock=Math.min(end,c.clock);setMode(c.mode==='auto'?'city':c.mode)
   },
   reveal:anchor=>{if(anchor?.startsWith?.('run-')||anchor==='standings')board(true)}
 })).catch(()=>{})

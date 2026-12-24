@@ -58,7 +58,7 @@ body.clear #restore{display:block}
   header{flex-wrap:wrap;gap:14px}.bar{width:100%;justify-content:space-between}
   h1{font-size:19px}small{margin:0}
   .brand{display:flex;justify-content:space-between;width:100%;align-items:center}
-  #hint{position:absolute;top:90px;margin:0}
+  #hint{position:absolute;top:106px;margin:0}
   nav button{padding:10px 3px;font-size:11px}
   .stats{margin-bottom:4px}
   #timeline{margin-bottom:7px}
@@ -91,10 +91,10 @@ body.clear #restore{display:block}
 <footer>
 <div class="row glass">
 <button id="play" aria-label="Pause">Ⅱ</button><button id="reset" aria-label="Restart" title="Restart race">↺</button>
-<select id="speed" aria-label="Race speed"><option>1×</option><option>5×</option><option>10×</option><option>15×</option><option>30×</option><option>60×</option><option>120×</option><option>300×</option></select>
+<select id="speed" aria-label="Race speed"><option>1×</option><option>5×</option><option selected>10×</option><option>15×</option><option>30×</option><option>60×</option><option>120×</option><option>300×</option></select>
 </div>
 <nav class="glass" aria-label="Camera" data-pc-anchor="cameras">
-<button data-view="city">City</button><button data-view="chase">Chase</button><button data-view="first">POV</button><button data-view="side">Side</button><button data-view="drone">Drone</button><button data-view="auto">Director</button>
+<button data-view="city">City</button><button data-view="drone">Drone</button><button data-view="chase">Chase</button><button data-view="first">POV</button><button data-view="side">Side</button>
 </nav>
 <div class="row glass"><button id="leader">Leader</button><button id="latest">Latest</button><button id="next" aria-label="Next runner">→</button></div>
 </footer>

@@ -16,7 +16,7 @@ function facade(){
   c.fillStyle='#ff7137';c.fillRect(8,0,2,213)
   return tile
 }
-export function drawCity(canvas,camera,scene,time){
+export function drawCity(canvas,camera,scene){
   const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height
   camera.updateMatrixWorld()
   const m=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements
@@ -77,11 +77,24 @@ export function drawCity(canvas,camera,scene,time){
     c.fillStyle='#ff5439';c.fillRect(top[0],top[1],2,2)
   }
   c.globalAlpha=1
-  for(let j=0;j<12;j++){
-    const x=((time*59+j*371)%(w+80))-40,y=h*(.12+(j*7%13)*.015)
-    c.fillStyle='#412738';c.fillRect(x,y,23,4)
-    c.fillStyle='#ffb135';c.fillRect(x-10,y+2,29,1)
+  const cars=scene.getObjectByName('traffic')
+  const {position,color}=cars.geometry.attributes
+  const matrix=new T.Matrix4(),v=new T.Vector3(),faces=[]
+  for(let j=0;j<cars.count;j++){
+    cars.getMatrixAt(j,matrix)
+    const [x,y,d]=project(...v.setFromMatrixPosition(matrix).toArray())
+    if(d<3||d>340||x< -100||x>w+100||y< -100||y>h+100)continue
+    for(let k=0;k<position.count;k+=3){
+      const pts=[k,k+1,k+2].map(i=>project(...v.fromBufferAttribute(position,i).applyMatrix4(matrix).toArray()))
+      const rgb=[0,1,2].map(i=>Math.round(255*color.array[k*3+i]))
+      faces.push([pts.reduce((total,p)=>total+p[2]/3,0),rgb,pts])
+    }
   }
+  for(const [d,rgb,pts] of faces.sort((a,b)=>b[0]-a[0])){
+    c.globalAlpha=Math.min(1,1.1*Math.exp(-d*.005))
+    poly('rgb('+rgb.join(',')+')',...pts)
+  }
+  c.globalAlpha=1
   const at=(s,x,y=0)=>project(bend(s)+x,y,-s)
   const from=-camera.position.z
   const pavement=c.createLinearGradient(0,h*.3,0,h)
@@ -106,6 +119,16 @@ export function drawCity(canvas,camera,scene,time){
   }
   c.globalAlpha=1
   const runners=scene.getObjectByName('runners'),parts=runners.instanceMatrix.array
+  const distant=scene.getObjectByName('distant')
+  if(distant.visible){
+    const {position,color}=distant.geometry.attributes
+    for(let i=0;i<distant.geometry.drawRange.count;i++){
+      const [x,y,d]=project(position.getX(i),position.getY(i),position.getZ(i))
+      if(d<=0)continue
+      c.fillStyle='rgb('+[0,1,2].map(k=>Math.round(255*color.array[i*3+k])).join(',')+')'
+      c.fillRect(x,y,2,3)
+    }
+  }
   const colors=runners.instanceColor?.array
   c.lineCap='round'
   const people=[]
