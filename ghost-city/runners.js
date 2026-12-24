@@ -4,81 +4,65 @@ import {yaw} from './city.js'
 
 export function makePack(scene,uniforms){
   const limit=400
-  const body=new T.InstancedMesh(new T.SphereGeometry(1,9,7),new T.ShaderMaterial({
-    vertexShader:`
-      varying vec3 tint,n,v;
-      void main(){
-        tint=instanceColor;
-        vec3 w=(instanceMatrix*vec4(position,1.)).xyz;
-        v=cameraPosition-w;
-        mat3 m=mat3(instanceMatrix);
-        n=m*(normal/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));
-        gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
-      }`,
-    fragmentShader:`
-      varying vec3 tint,n,v;
-      void main(){
-        vec3 N=normalize(n);
-        float rim=pow(1.-abs(dot(N,normalize(v))),2.);
-        float farView=smoothstep(6.,34.,length(v));
-        gl_FragColor=vec4(tint*(.24+.52*farView+rim*(.49+.38*farView)),1.);
-      }`
-  }),limit*18)
-  body.frustumCulled=false
-  body.instanceColor=new T.InstancedBufferAttribute(new Float32Array(limit*18*3),3)
-  body.name='runners'
-  scene.add(body)
-  // One cloud per articulated body part. Share the joint transforms with the
-  // silhouette so sparks move with the stride until they peel off into the air.
+  // Each joint carries a volume of sparks. There is no underlying skin or rim.
   const cloud=new T.InstancedBufferGeometry()
-  const seeds=new Float32Array(128*3)
+  const joint=new T.InstancedBufferAttribute(new Float32Array(limit*18*16),16)
+  const hue=new T.InstancedBufferAttribute(new Float32Array(limit*18*3),3)
+  const wake=new T.InstancedBufferAttribute(new Float32Array(limit*2),2,false,18)
+  const seeds=new Float32Array(224*3)
   let seed=39
   for(let i=0;i<seeds.length;i++)seeds[i]=(seed=seed*16807%2147483647)/2147483647
   cloud.setAttribute('position',new T.BufferAttribute(seeds,3))
-  cloud.setAttribute('joint',body.instanceMatrix)
-  cloud.setAttribute('hue',body.instanceColor)
-  const wake=new T.InstancedBufferAttribute(new Float32Array(limit*2),2,false,18)
+  cloud.setAttribute('joint',joint)
+  cloud.setAttribute('hue',hue)
   cloud.setAttribute('wake',wake)
   const sparks=new T.Points(cloud,new T.ShaderMaterial({
-    uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms,transparent:true,depthWrite:false,
     vertexShader:`
       attribute mat4 joint;
       attribute vec3 hue;
       attribute vec2 wake;
       uniform float time;
       uniform vec2 resolution;
-      varying vec3 light;
+      varying vec4 ember;
       void main(){
         float seed=fract(position.x+float(gl_InstanceID)*.618034);
         float age=fract(position.y+time*(.9+seed));
         float drift=step(.88,position.z)*age*length(wake);
-        float a=seed*6.283+time*.19;
+        float a=seed*6.283+time*.25;
         float y=position.y*2.-1.;
         float r=sqrt(max(0.,1.-y*y));
-        vec3 p=vec3(r*cos(a),y,r*sin(a))*(1.015+position.z*.15);
+        // Fill the interior and feather the edges with a few loose sparks.
+        float radius=pow(fract(position.z*7.1),.38)*1.12;
+        vec3 p=vec3(r*cos(a),y,r*sin(a))*radius;
         vec3 w=(joint*vec4(p,1.)).xyz;
         w.xz+=wake*drift*(1.+seed);
         w.xy+=drift*vec2((position.x-.5)*.94,-.28+.2*sin(a*5.));
         vec4 mv=viewMatrix*vec4(w,1.);
         gl_Position=projectionMatrix*mv;
         float area=length(joint[0].xyz)*length(joint[1].xyz);
-        float size=clamp(sqrt(area)*8.,.43,1.55);
+        float size=clamp(sqrt(area)*7.2,.36,1.62);
         float px=resolution.y*projectionMatrix[1][1]*.5/max(.1,-mv.z);
-        float diameter=px*(.009+.017*seed)*size;
-        gl_PointSize=clamp(diameter,1.,6.);
-        float flash=.7+.3*sin(7.*time+seed*62.);
-        light=(hue*1.4+vec3(.36)*pow(seed,8.))*flash*min(1.,diameter*diameter)*(1.-drift);
+        float flash=.5+.5*sin(6.*time+seed*62.);
+        float heat=fract(seed*14.3)*.72+.28*flash;
+        float diameter=px*(.006+.019*fract(position.z*17.))*size;
+        gl_PointSize=clamp(diameter,1.18,5.);
+        float farView=1.-smoothstep(15.,72.,px);
+        vec3 col=pow(hue,vec3(1.4))*(.23+heat*1.06+.29*farView);
+        col+=vec3(.45)*pow(heat,7.);
+        float alpha=clamp(diameter*diameter,.21,.85);
+        ember=vec4(col,alpha*(1.-drift));
       }`,
     fragmentShader:`
-      varying vec3 light;
+      varying vec4 ember;
       void main(){
         float d=length(gl_PointCoord-.5);
-        gl_FragColor=vec4(light*(1.-smoothstep(.05,.5,d)),1.);
+        gl_FragColor=vec4(ember.rgb,ember.a*(1.-smoothstep(.15,.5,d)));
       }`
   }))
+  sparks.name='runners'
   sparks.frustumCulled=false
   scene.add(sparks)
-  body.userData.wake=wake
   const matrix=new T.Matrix4(), rot=new T.Quaternion(), up=new T.Vector3(0,1,0)
   const dir=new T.Vector3(), center=new T.Vector3(), size=new T.Vector3()
   let count
@@ -86,8 +70,8 @@ export function makePack(scene,uniforms){
     dir.subVectors(b,a)
     const len=dir.length()
     matrix.compose(center.lerpVectors(a,b,.5),rot.setFromUnitVectors(up,dir.normalize()),size.set(w,len*.53+.025,d))
-    body.setMatrixAt(count,matrix)
-    body.setColorAt(count++,color)
+    matrix.toArray(joint.array,count*16)
+    color.toArray(hue.array,count++*3)
   }
   // Distant ghosts in large imports keep a luminous marker and remain selectable.
   const dots=new T.BufferGeometry()
@@ -159,10 +143,7 @@ export function makePack(scene,uniforms){
       if(count>=limit*18)break
     }
     cloud.instanceCount=count
-    cloud.setDrawRange(0,camera.position.y>24?8:camera.position.y>8?42:128)
-    wake.needsUpdate=true
-    body.count=count
-    body.instanceMatrix.needsUpdate=true
-    if(body.instanceColor)body.instanceColor.needsUpdate=true
+    cloud.setDrawRange(0,Math.round(T.MathUtils.clamp(850/camera.position.y,14,224)))
+    wake.needsUpdate=joint.needsUpdate=hue.needsUpdate=true
   }
 }

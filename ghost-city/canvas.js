@@ -118,7 +118,9 @@ export function drawCity(canvas,camera,scene,time){
     if(s===length)line(at(s,-12),at(s,12),5,'#ffffff')
   }
   c.globalAlpha=1
-  const runners=scene.getObjectByName('runners'),parts=runners.instanceMatrix.array
+  const runners=scene.getObjectByName('runners').geometry
+  const {joint,hue,wake}=runners.attributes
+  const parts=joint.array,colors=hue.array
   const distant=scene.getObjectByName('distant')
   if(distant.visible){
     const {position,color}=distant.geometry.attributes
@@ -129,10 +131,9 @@ export function drawCity(canvas,camera,scene,time){
       c.fillRect(x,y,2,3)
     }
   }
-  const colors=runners.instanceColor?.array
   c.lineCap='round'
   const people=[]
-  for(let i=0;i<runners.count;i+=18){
+  for(let i=0;i<runners.instanceCount;i+=18){
     const k=i*16
     const [x,y,d]=project(parts[k+12],parts[k+13],parts[k+14])
     if(d>.6&&x>-80&&x<w+80&&y>-60&&y<h+160)people.push([d,i,x,y])
@@ -144,32 +145,27 @@ export function drawCity(canvas,camera,scene,time){
     reflection.addColorStop(0,'rgba('+rgb.join(',')+',.31)')
     reflection.addColorStop(1,'transparent')
     line([x,y+unit,1],[x,y+2.3*unit,1],unit*.24,reflection)
-    const wake=runners.userData.wake
     const tail=project(parts[i*16+12]+wake.getX(i/18),parts[i*16+13],parts[i*16+14]+wake.getY(i/18))
-    const tint='rgb('+rgb.join(',')+')'
-    const core='rgb('+rgb.map(v=>v*(unit<14?.74:.31)).join(',')+')'
-    let seed=i+37
-    const rand=()=> (seed=seed*16807%2147483647)/2147483647
+    const tints=[.55,.85,1.15,1.55].map(v=>'rgb('+rgb.map(channel=>v*channel).join(',')+')')
     for(let j=i;j<i+18;j++){
       const k=j*16
       const part=t=>project(parts[k+12]+parts[k+4]*t,parts[k+13]+parts[k+5]*t,parts[k+14]+parts[k+6]*t)
       const radius=unit*Math.hypot(parts[k],parts[k+1],parts[k+2])
       const half=j-i===3?.235:.67
       const a=part(-half),b=part(half)
-      line(a,b,Math.max(.65,radius*1.88),core)
-      c.globalCompositeOperation='lighter'
-      c.fillStyle=tint
-      const n=Math.min(98,Math.ceil(radius*(Math.hypot(a[0]-b[0],a[1]-b[1])+radius)*.28))
+      let seed=j+37
+      const rand=()=> (seed=seed*16807%2147483647)/2147483647
+      const n=Math.max(2,Math.min(280,Math.ceil(radius*(Math.hypot(a[0]-b[0],a[1]-b[1])+radius)*.5)))
       for(let m=0;m<n;m++){
-        const angle=rand()*6.283+time*.35,t=rand(),r=Math.sqrt(rand())*radius
+        const angle=rand()*6.283+time*.35,t=rand(),r=rand()**.65*radius*1.13
         const age=rand()<.12?(t+time*1.45)%1:0
-        const size=Math.max(.8,Math.min(3,unit*(.006+.011*rand())))
-        c.globalAlpha=(.64+.33*Math.sin(time*7+angle*4))*(1-age)
+        const size=Math.max(1.25,Math.min(4,unit*(.006+.013*rand())))
+        c.fillStyle=tints[Math.floor(rand()*4)]
+        c.globalAlpha=(.67+.28*Math.sin(time*7+angle*4))*(1-age)
         c.fillRect(a[0]+t*(b[0]-a[0])+r*Math.cos(angle)+age*(tail[0]-x),
           a[1]+t*(b[1]-a[1])+r*Math.sin(angle)+age*(tail[1]-y+unit*.18),size,size)
       }
       c.globalAlpha=1
-      c.globalCompositeOperation='source-over'
     }
   }
 }
