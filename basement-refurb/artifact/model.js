@@ -66,42 +66,10 @@ function viewing(s){
   const [x,z]=s.pos.seat,[tx,tz,tw,td]=R.tv
   return Math.hypot(x-tx-tw/2,z-(s.mount?2:tz+td/2))
 }
-// Deterministic texture tiles shared by samples and WebGL.
+// Texture tiles shared by samples and WebGL.
 const finishesByFloor=[[],[['Natural blonde','#f2d399'],['Honey amber','#d59a50'],['Carbonized','#995f37']],
   [['White oak','#e3cdae'],['Natural oak','#cb955d'],['Smoked oak','#89634a'],['Walnut','#694333'],['Light ash','#eee0c9']]]
 function floorSample(s){
   return s.floorCat?[s.floorCat+3,finishesByFloor[s.floorCat][s.plank][1]]:[s.type,s.carpet]
 }
-function fabric(type){
-  const c=document.createElement('canvas'),g=c.getContext('2d')
-  const size=type>=4?512:256
-  c.width=c.height=size
-  let seed=4321
-  const rand=()=> (seed=seed*16807%2147483647)/2147483647
-  const frame=g.createImageData(size,size),pixels=frame.data
-  const sin=Math.sin,p=Math.PI*2/size,strip=type===4?32:64
-  const boards=Array.from({length:size/strip},()=>[Math.floor(rand()*size),rand()*27,rand()*27])
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    let tone=224+74*(rand()-.5)
-    if(type===0)tone+=sin(x*p*40)*22+sin(y*p*40)*23
-    if(type===1)tone+=10*sin(x*p*9+sin(y*p*14))+10*sin(y*p*11+sin(x*p*18))
-    if(type===2)tone+=sin((y+(x%64<32?x:-x))*p*24)*25
-    if(type>=3&&type<=5){
-      const [offset,a,b]=boards[Math.floor(x/strip)],v=(y+offset)%size,u=x%strip
-      const bend=type===4?.45:1
-      const grain=(type===3?x:u)+bend*(sin(v*p*2+a)*2+5*sin(v*p+a)+.46*sin(v*p*5))
-      tone=203+(v<size/2?a:b)*1.3+sin(grain*.58)*10+sin(grain*2.5)*6+rand()*14
-      if(type!==3&&(u===0||v%(size/2)===0))tone-=92
-      if(type===4&&u%8===0)tone-=17
-    }
-    if(type===6){
-      const vein=sin(p*(x*3+y*2)+sin(y*p*5)+.32*sin(p*13*x)+.16*rand())
-      tone=95+rand()*38+105*Math.pow(Math.abs(vein),35)
-    }
-    const l=Math.min(255,tone),i=(y*size+x)*4
-    pixels[i]=pixels[i+1]=pixels[i+2]=l;pixels[i+3]=255
-  }
-  g.putImageData(frame,0,0)
-  return c
-}
-const samples=Array.from({length:7},(_,i)=>fabric(i))
+const samples=['berber','plush','herringbone','cherry','bamboo','wood','marble','linen'].map(id=>$('#tex-'+id))

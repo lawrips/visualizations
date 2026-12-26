@@ -60,6 +60,7 @@ window.ROOM_SPEC = (() => {
     fixtures:{sconces:[mantel-35,mantel+35],hall:[bathX+21,edge-16],height:70,vent:192,
       panel:[fireStart-14,46],lampOffset:20},
     cameras:{eye:42,screenTarget:40,stairs:[[stairX+8,65,stairStart+6],[W*.44,33,95]],
-      built:[[W*.65,58,109],[W*.46,39,238]],fire:[[bathX-30,69,44],[chimney+15,39,mantel]]}
+      built:[[W*.65,58,109],[W*.46,39,238]],fire:[[bathX-30,69,44],[chimney+15,39,mantel]],
+      floor:[[43,19,53],[39,6,104]]}
   }
 })()

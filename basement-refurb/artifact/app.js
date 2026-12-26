@@ -33,7 +33,7 @@ Object.assign(oak,{floorCat:2,fixtureStyle:2,dims:[68,38,0]})
 oak.pos.seat=[74,129,0]
 starters.push(oak)
 let design=copy(oak),preview=null,phase=1,isPlan=!gl,dirty=false
-const images=samples.map(c=>'url('+c.toDataURL('image/jpeg',.91)+')')
+const images=samples.map(img=>'url('+img.src+')')
 function panel(){
   const s=current()
   let html=''
@@ -49,7 +49,7 @@ function panel(){
   function colors(key,title,set,labels){
     const idx=set.indexOf(s[key])
     row(title,'<span>'+(labels[idx]||'Custom')+' <input class="hex" aria-label="Hex '+key+'" maxlength="7" size="7" id="'+key+'Hex" value="'+s[key]+'"></span>')
-    html+='<div class="swatches">'+set.map((color,i)=>'<button aria-label="'+labels[i]+'" title="'+labels[i]+'" class="'+(i===idx?'chosen':'')+'" data-key="'+key+'" data-value="'+color+'" style="background-color:'+color+';background-image:'+images[key==='cloth'?1:s.type]+'"></button>').join('')+'<label title="Custom hex color">+<input type="color" id="'+key+'" aria-label="Custom '+title+'" value="'+s[key]+'"></label></div>'
+    html+='<div class="swatches">'+set.map((color,i)=>'<button aria-label="'+labels[i]+'" title="'+labels[i]+'" class="'+(i===idx?'chosen':'')+'" data-key="'+key+'" data-value="'+color+'" style="background-color:'+color+';background-image:'+images[key==='cloth'?7:s.type]+'"></button>').join('')+'<label title="Custom hex color">+<input type="color" id="'+key+'" aria-label="Custom '+title+'" value="'+s[key]+'"></label></div>'
   }
   if(phase===1){
     block('floor','Flooring')
