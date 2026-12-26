@@ -13,7 +13,7 @@ function plan(s){
   function label(x,z,t,c='#332f29',size=6){
     out+='<text x="'+x+'" y="'+z+'" font-size="'+size+'" fill="'+c+'" text-anchor="middle" dominant-baseline="middle">'+t+'</text>'
   }
-  for(const r of R.carpet){rect(r,s.carpet);rect(r,'#ffffff72');rect(r,'url(#footGrid)')}
+  for(const r of R.carpet){rect(r,floorSample(s)[1]);rect(r,'#ffffff72');rect(r,'url(#footGrid)')}
   for(const r of R.tile)rect(r,'#bfbfbc')
   rect(st.rect,'#d5cbbb')
   for(let i=0;i<st.steps;i++){
@@ -51,17 +51,24 @@ function plan(s){
   label(W/2,D+17,feet(W)+' credenza wall')
   out+='<text x="-19" y="'+(D/2)+'" font-size="6" fill="#333" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 -19 '+(D/2)+')">'+feet(D)+'</text>'
   out+='<text x="'+(R.edge+14)+'" y="'+((R.landing+R.stairStart)/2)+'" font-size="6" fill="#333" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 '+(R.edge+14)+' '+((R.landing+R.stairStart)/2)+')">'+feet(R.stairStart-R.landing)+'</text>'
-  for(const {k,x,z,w,d,r,chaise,bounds} of pieces(s)){
+  for(const {k,x,z,w,d,r,chaise,extension,bounds} of pieces(s)){
     const b=R.bikeBuffer
     if(k==='bike')for(const [a,h,u,v] of bounds)rect([a-b,h-b,u+2*b,v+2*b],'#cf834b27','#b46631','stroke-dasharray="2 2"')
-    out+='<g data-id="'+k+'" data-pc-anchor="plan-'+k+'" aria-label="'+names[k]+'" transform="translate('+x+' '+z+') rotate('+r*90+')">'
+    out+='<g data-id="'+k+'" data-pc-anchor="plan-'+k+'" aria-label="'+pieceName(k,s)+'" transform="translate('+x+' '+z+') rotate('+r*90+')">'
     const c=k==='bike'?'#4b4a49':k==='bed'?'#bc9f8e':k==='table'?'#885b3f':s.cloth
     const border=k===selected&&!tape?'#146c4b':'#60594f'
-    rect([-w/2,-d/2,w,d],c,border,'rx="3" stroke-width="2"')
+    const bag=s.seat===6&&(k==='seat'||k==='bag2')
+    rect([-w/2,-d/2,w,d],c,border,'rx="'+(bag?15:3)+'" stroke-width="2"')
+    if(bag)rect([-w*.36,-d*.38,w*.72,d*.6],'#ffffff25',border,'rx="11"')
+    if(extension){
+      rect([6-w/2,-d/2-extension,w-12,extension],'#ede5d7',border,'rx="2" stroke-width="2"')
+      rect([6-w/2,-d/2-extension,w-12,28],'#889a86',border)
+      label(0,-d/2-extension/2,'+48″')
+    }
     if(chaise>d)rect([s.seat===3?w/6:-w/2,d/2-chaise,w/3,chaise-d+1],c,border,'rx="2" stroke-width="2"')
-    if(k==='seat'||k==='accent')line(-w/2,d/2-8,w/2,d/2-8,border)
+    if(k==='seat'||k==='accent'||bag)line(-w/2+4,d/2-8,w/2-4,d/2-8,border)
     rect([-15,-5,30,10],'#fffcf4e8','none','rx="2"')
-    label(0,0,names[k],'#292e26',5)
+    label(0,0,pieceName(k,s),'#292e26',5)
     out+='</g>'
   }
   if(points.length){
@@ -70,8 +77,8 @@ function plan(s){
   }
   svg.innerHTML=out
   $('#distance').textContent=tape?(points.length===2?feet(Math.hypot(...points[0].map((n,i)=>n-points[1][i]))):'Tap '+(points.length?'end':'start')):'TV  '+feet(viewing(s))
-  $('#rotate').textContent='↻ '+names[selected]
-  $('#rotate').setAttribute('aria-label','Rotate '+names[selected]);$('#rotate').disabled=tape||!!preview
+  $('#rotate').textContent='↻ '+pieceName(selected,s)
+  $('#rotate').setAttribute('aria-label','Rotate '+pieceName(selected,s));$('#rotate').disabled=tape||!!preview
   $('#measure').classList.toggle('active',tape)
 }
 function point(e){

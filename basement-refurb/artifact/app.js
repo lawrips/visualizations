@@ -13,12 +13,13 @@ const floors=['#bcad96','#ddcdb4','#aea89e','#777d81','#50504e','#9ca68f','#4759
 fabrics=['#ede1cb','#c6b496','#71755a','#595859','#34455a','#a75930'],
 floorNames=['Current beige','Warm oatmeal','Greige','Slate','Charcoal','Soft sage','Muted navy'],
 clothNames=['Bouclé','Oatmeal weave','Olive','Charcoal','Navy','Cognac leather'],
-seatNames=['Current chair-and-a-half','3-seat sofa · 82″','L-sectional · Left chaise','L-sectional · Right chaise','Sofa + accent chair','Deep modular lounger'],
+seatNames=['Current chair-and-a-half','3-seat sofa · 82″','L-sectional · Left chaise','L-sectional · Right chaise','Sofa + accent chair','Deep modular lounger','2× Muji beanbags','Fold-out sofa bed'],
 palettes=[['#bda98e','#fffdf6','#f9f6ec','#783e2a'],['#e0d5c2','#fffcf0','#fffaf0','#783e2a'],['#4b554e','#c9c7bc','#3e4943','#38443f'],['#afbaad','#fffdf5','#f6f3e8','#718073']],
 moods=[[40,50,35,30],[90,70,80,95],[20,15,0,15],[90,100,95,95]],lamps=['fire','hall','pendant','lamps'],finishes=['wall','ceiling','trim','wood']
 const options=(keys,values)=>Object.fromEntries(keys.map((k,i)=>[k,values[i]]))
 function starter(name,seat,type,cloth,mood,palette){
-  return {name,seat,type,cloth,carpet:floors[palette],mood,palette,dims:R.seats[seat],stairs:seat?0:1,rug:0,extra:0,mount:0,cans:0,modern:0,temp:0,
+  return {name,seat,type,cloth,carpet:floors[palette],mood,palette,dims:R.seats[seat],stairs:seat?0:1,rug:0,extra:0,mount:0,cans:0,fixtureStyle:0,temp:0,
+    floorCat:0,plank:0,bedOpen:0,
     ...options(finishes,palettes[palette]),...options(lamps,moods[mood]),
     pos:Object.fromEntries(Object.entries(R.furniture).map(([k,[x,z]])=>[k,[x,z,0]]))}
 }
@@ -27,8 +28,12 @@ starters[1].pos.seat=[80,126,0]
 starters[2].carpet=floors[3]
 starters[2].pos.seat=[78,130,0]
 const copy=v=>structuredClone(v), current=()=>preview||design
-let design=copy(starters[1]),preview=null,phase=1,isPlan=!gl,dirty=false
-const images=samples.map(c=>'url('+c.toDataURL()+')')
+const oak=starter('White oak + olive sleeper',7,0,fabrics[2],0,1)
+Object.assign(oak,{floorCat:2,fixtureStyle:2,dims:[68,38,0]})
+oak.pos.seat=[74,129,0]
+starters.push(oak)
+let design=copy(oak),preview=null,phase=1,isPlan=!gl,dirty=false
+const images=samples.map(c=>'url('+c.toDataURL('image/jpeg',.91)+')')
 function panel(){
   const s=current()
   let html=''
@@ -47,19 +52,28 @@ function panel(){
     html+='<div class="swatches">'+set.map((color,i)=>'<button aria-label="'+labels[i]+'" title="'+labels[i]+'" class="'+(i===idx?'chosen':'')+'" data-key="'+key+'" data-value="'+color+'" style="background-color:'+color+';background-image:'+images[key==='cloth'?1:s.type]+'"></button>').join('')+'<label title="Custom hex color">+<input type="color" id="'+key+'" aria-label="Custom '+title+'" value="'+s[key]+'"></label></div>'
   }
   if(phase===1){
-    block('floor','Carpet')
-    colors('carpet','Colour',floors,floorNames)
-    row('Texture','')
-    html+='<div class="cards">'+['Berber loop','Plush pile','Herringbone'].map((v,i)=>'<button class="'+(i===s.type?'chosen':'')+'" data-key="type" data-value="'+i+'"><b style="background-color:'+s.carpet+';background-image:'+images[i]+'"></b>'+v+'</button>').join('')+'</div>'
-    menu('stairs','Stair carpet',['Match carpet','Keep current','Runner'])
+    block('floor','Flooring')
+    menu('floorCat','Material',['Carpet','Bamboo','Vinyl plank (LVP) & wood'])
+    const hard=!!s.floorCat,key=hard?'plank':'type'
+    if(!hard)colors('carpet','Colour',floors,floorNames)
+    const choices=hard?finishesByFloor[s.floorCat]:['Berber loop','Plush pile','Herringbone'].map(v=>[v,s.carpet])
+    html+='<div class="cards">'+choices.map(([v,color],i)=>'<button class="'+(i===s[key]?'chosen':'')+'" data-key="'+key+'" data-value="'+i+'"><b style="background-color:'+color+';background-image:'+images[hard?s.floorCat+3:i]+'"></b>'+v+'</button>').join('')+'</div>'
+    menu('stairs','Stair treatment',['Match flooring','Keep current carpet','Carpet runner'])
     menu('rug','Area rug',['None','5 × 7 ft','6 × 8 ft','7 × 9 ft'])
     const areas=estimate(s),units=n=>n.toFixed(1)+' ft² · '+(n/9).toFixed(1)+' yd²'
-    html+='<details '+($('#panel details')?.open?'open':'')+'><summary>Est. carpet <strong>'+units(areas[4])+'</strong></summary>'
-    areas.forEach((n,i)=>row(['Main room','Hallway','New stair carpet','10% waste','Total'][i],units(n)))
+    const total=hard?areas[4].toFixed(1)+' ft² · '+Math.ceil(areas[4]/20)+' boxes':units(areas[4])
+    html+='<details '+($('#panel details')?.open?'open':'')+'><summary>Est. flooring <strong>'+total+'</strong></summary>'
+    areas.forEach((n,i)=>row(['Main room','Hallway','New stair finish','10% waste','Total'][i],hard?n.toFixed(1)+' ft²':units(n)))
+    if(hard)html+='<p>Assumes 20 ft² per box.'+(s.stairs===2?' Add a 24″ carpet runner over matching treads.':'')+'</p>'
     html+='</details>'
     block('seating','Seating & layout')
     menu('seat','Seating layout',seatNames,true)
-    html+='<div class="fields">'+['Width','Depth','Chaise'].map((l,i)=>'<label>'+l+' (in)<input type="number" min="'+[24,22,0][i]+'" max="180" id="dim'+i+'" value="'+s.dims[i]+'"></label>').join('')+'</div>'
+    if(s.seat===7){
+      menu('bedOpen','Mode',['Sofa (folded)','Bed (unfolded)'])
+      html+='<p>Open depth '+(s.dims[1]+R.pullout)+'″ including a '+R.pullout+'″ extension.</p>'
+    }
+    if(s.seat===6)html+='<p>Size per bag. Drag and rotate each on the floor plan.</p>'
+    html+='<div class="fields">'+['Width','Depth','Chaise'].slice(0,s.seat>=6?2:3).map((l,i)=>'<label>'+l+' (in)<input type="number" min="'+[24,22,0][i]+'" max="180" id="dim'+i+'" value="'+s.dims[i]+'"></label>').join('')+'</div>'
     colors('cloth','Upholstery',fabrics,clothNames)
     menu('extra','In front',['None','Coffee table','Ottoman'])
     menu('mount','Television',['On console','Wall-mounted'])
@@ -73,7 +87,7 @@ function panel(){
     block('lighting','Lighting & mood')
     menu('mood','Mood',['Daytime','Evening cozy','Movie night','Workout'])
     lamps.forEach((k,i)=>row(['Fireplace','Hallway','Pendant','Lamps'][i],'<input aria-label="Toggle '+k+'" id="'+k+'On" type="checkbox" '+(s[k]?'checked':'')+'><input aria-label="Dim '+k+'" type="range" id="'+k+'" value="'+s[k]+'">'))
-    menu('modern','Sconces',['Original','Modern'])
+    menu('fixtureStyle','Fixture style',['Original','Modern','deVOL Porcelain','deVOL Industrial'])
     menu('temp','Temperature',['2700 K','3000 K','3500 K'])
     menu('grid','Ceiling lights',['None','4 recessed','6 recessed'])
   }
@@ -120,6 +134,7 @@ function change(k,v){
     if(/^#[a-f0-9]{6}$/i.test(v))design[k.slice(0,-3)]=v
   }else design[k]=v
   if(k==='seat')design.dims=copy(R.seats[v])
+  if(k==='floorCat')design.plank=0
   if(k==='palette'&&palettes[v])Object.assign(design,options(finishes,palettes[v]))
   if(finishes.includes(k))design.palette=4
   if(k==='mood')Object.assign(design,options(lamps,moods[v]))
@@ -133,7 +148,7 @@ $('#panel').onclick=e=>{
   const b=e.target.closest('button')
   if(!b)return
   if(b.id==='layout')view(true)
-  else change(b.dataset.key,b.dataset.key==='type'?+b.dataset.value:b.dataset.value)
+  else change(b.dataset.key,['type','plank'].includes(b.dataset.key)?+b.dataset.value:b.dataset.value)
 }
 function tab(i){phase=i;panel();$('#panel').scrollTop=0;$('main').classList.remove('full')}
 function view(planMode){
@@ -150,7 +165,7 @@ $('#drawer').onclick=()=>$('main').classList.toggle('full')
 $('#two').onclick=()=>view(true);$('#three').onclick=()=>gl?view(false):notify('3D needs WebGL 2. Floor plan is available.')
 $('#before').onclick=()=>{preview=preview?null:starters[0];refresh(false)}
 $('#camera').innerHTML=views.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')
-function angle(i){$('#camera').value=i;go(i)}
+function angle(i){go(i)}
 $('#camera').onchange=e=>angle(+e.target.value)
 $('#next').onclick=()=>angle((preset+1)%views.length)
 $('#prev').onclick=()=>angle((preset+views.length-1)%views.length)

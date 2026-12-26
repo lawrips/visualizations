@@ -35,13 +35,13 @@ dialog .row button{font-size:12px;padding:8px 6px}
 nav{left:24px;top:22px;padding:4px}
 #before{top:22px;right:24px;padding:13px 16px}
 .bottom{bottom:26px;left:50%;transform:translateX(-50%);padding:4px;white-space:nowrap}
-#camera{border:0;background:transparent;font-size:14px;font-weight:500;width:149px}
+#camera{border:0;background:transparent;font-size:14px;font-weight:500;width:172px}
 #cameras i{margin-left:7px}
 #prev,#next,#zoom button,#close{font-size:23px;font-weight:400;padding:0;width:36px;height:36px}
 #zoom{right:24px;bottom:26px;flex-direction:column;padding:3px}
 #zoom button+button{border-top:1px solid var(--line);border-radius:0}
 #distance{font-size:13px;padding:0 10px}
-#hint{position:absolute;left:24px;bottom:40px;color:#686a62}
+#hint{position:absolute;left:24px;bottom:36px;color:#51554d;background:#fffefade;padding:4px 8px;border-radius:6px}
 #issues{position:absolute;top:84px;right:24px;border:0;background:#fff1d6;color:#80521d;padding:7px 12px}
 aside{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 #tabs{border-bottom:1px solid var(--line);gap:0;padding:0 18px}
@@ -62,9 +62,13 @@ h3{font-size:13px;font-weight:600}
 .swatches .chosen{outline:2px solid var(--pine);outline-offset:3px}
 .swatches label{position:relative;border:1px dashed #939d91;font-size:22px;box-shadow:none;color:var(--pine)}
 .swatches input{opacity:0;position:absolute;inset:0;width:100%;height:100%;padding:0}
-.cards{gap:6px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:15px}
 .cards button{flex:1;display:grid;font-size:12px;padding:6px 5px 9px;gap:7px;justify-content:stretch}
-.cards b{height:36px;border-radius:5px;background-blend-mode:multiply;background-size:135px}
+.cards b{height:58px;border-radius:5px;background-blend-mode:multiply;background-size:178px}
+.cards button[data-key=plank]{font-size:11px}
+.cards button[data-key=plank] b{background-size:132px 106px}
+.fields{margin-top:10px}
+.fields label{flex:1}
 .cards .chosen,.picked{border-color:var(--pine);background:var(--tint);box-shadow:inset 0 0 0 .5px var(--pine)}
 .hex{font:11px monospace;width:65px;padding:4px;text-align:center;margin-left:4px;cursor:text}
 .row select{font-size:13px;padding:8px;max-width:64%}
@@ -107,7 +111,9 @@ nav{top:10px;left:10px;padding:3px}
 .bottom{bottom:10px;padding:2px}
 #zoom{right:10px;bottom:10px}
 #zoom button,#prev,#next{width:30px;height:31px}
-#camera{width:135px;font-size:13px}
+#camera{width:158px;font-size:13px}
+#tools button{font-size:12px;padding:8px 5px}
+#distance{padding:0 4px}
 #issues{top:58px;right:10px;font-size:11px}
 #plan{padding:55px 0}
 .block{padding:16px 20px!important}

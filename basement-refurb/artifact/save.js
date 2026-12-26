@@ -28,13 +28,20 @@ $('#issues').onclick=()=>{
 function valid(s){
   return s&&typeof s.name==='string'&&s.name.length<=60&&['carpet','cloth',...finishes].every(k=>/^#[a-f0-9]{6}$/i.test(s[k]))&&
   Object.keys(starters[0]).filter(k=>typeof starters[0][k]==='number').every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<=100)&&
-  Object.entries({seat:5,type:2,rug:3,mood:3,extra:2,stairs:2,temp:2,modern:1,mount:1,palette:4}).every(([k,n])=>s[k]<=n)&&
+  Object.entries({seat:7,type:2,rug:3,mood:3,extra:2,stairs:2,temp:2,fixtureStyle:3,mount:1,palette:4,
+    bedOpen:1,floorCat:2,plank:[0,2,4][s.floorCat]}).every(([k,n])=>s[k]<=n)&&
   [0,4,6].includes(s.cans)&&Array.isArray(s.dims)&&s.dims.length===3&&s.dims.every((v,i)=>Number.isFinite(v)&&v>=[24,22,0][i]&&v<=180)&&
   Object.keys(R.furniture).every(k=>Array.isArray(s.pos?.[k])&&s.pos[k].length===3&&s.pos[k].every(Number.isFinite)&&[0,1,2,3].includes(s.pos[k][2]))
 }
 function decode(doc){
-  if(doc?.version!==1||!Array.isArray(doc.items)||!doc.items.every(valid))throw Error('Unknown scenario format')
-  return doc.items
+  if(![1,2,3].includes(doc?.version)||!Array.isArray(doc.items))throw Error('Unknown scenario format')
+  return doc.items.map(item=>{
+    const s={floorCat:0,plank:0,bedOpen:0,fixtureStyle:item?.modern??0,...item,
+      pos:{bag2:[...starters[0].pos.bag2],...item?.pos}}
+    delete s.modern
+    if(!valid(s))throw Error('Unknown scenario format')
+    return s
+  })
 }
 async function read(){
   const res=await fetch('/_state',{cache:'no-store',signal:AbortSignal.timeout(5000)})
@@ -56,7 +63,7 @@ const ready=read().catch(e=>{
 async function write(items){
   if(pending)return false
   pending=true
-  const doc={version:1,items}
+  const doc={version:3,items}
   try{
     if(revision===null){
       saved=items
