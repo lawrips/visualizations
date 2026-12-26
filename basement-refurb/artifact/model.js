@@ -1,0 +1,80 @@
+const R=window.ROOM_SPEC, $=s=>document.querySelector(s), {W,D,H}=R
+const area=([,,w,d])=>w*d, center=([x,z,w,d])=>[x+w/2,z+d/2]
+const feet=n=>Math.floor(Math.round(n)/12)+'′ '+Math.round(n)%12+'″'
+function segment(id,offset=0){
+  const [x,z,length,side]=R.walls[id], vertical='EW'.includes(side)
+  const nx=side==='W'?-1:side==='E'?1:0,nz=side==='N'?-1:side==='S'?1:0
+  return {x:x+(vertical?0:offset),z:z+(vertical?offset:0),vertical,nx,nz,length}
+}
+function swings(){
+  const list=R.doors.map(([id,o,w,h,end,out])=>{
+    const {x,z,nx,nz,vertical}=segment(id,o+(end?w:0)),a=end?-1:1,b=out?1:-1
+    return [x,z,vertical?0:a,vertical?a:0,nx*b,nz*b,w,id]
+  })
+  const [x,z]=R.cabinet
+  for(let i=0;i<6;i++) list.push([x+(i+i%2)*R.panel,z,i%2?-1:1,0,0,-1,R.panel,'cabinet'])
+  return list
+}
+function pieces(s){
+  return Object.keys(R.furniture).filter(k=>({accent:s.seat===4,table:s.extra===1,ottoman:s.extra===2}[k]??true)).map(k=>{
+    let [x,z,r]=s.pos[k], [,,w,d]=R.furniture[k],chaise=0
+    if(k==='seat') [w,d,chaise]=s.dims
+    const rects=[[-w/2,-d/2,w,d]]
+    if(chaise>d) rects.push([s.seat===3?w/2-w/3:-w/2,d/2-chaise,w/3,chaise-d])
+    const bounds=rects.map(([u,v,a,b])=>[[x+u,z+v,a,b],[x-v-b,z+u,b,a],[x-u-a,z-v-b,a,b],[x+v,z-u-a,b,a]][r])
+    return {k,x,z,r,w,d,chaise,bounds}
+  })
+}
+const names={seat:'Seating',bike:'Peloton',bed:'Dog bed',accent:'Accent chair',table:'Coffee table',ottoman:'Ottoman'}
+function checks(s){
+  const parts=pieces(s),issues=new Set(),pad=R.bikeBuffer
+  const hit=([x,z,w,d],[a,b,c,e])=>x<a+c&&x+w>a&&z<b+e&&z+d>b
+  for(const p of parts) for(const rect of p.bounds){
+    const [x,z,w,d]=rect, name=names[p.k]
+    if(x<0||z<0||x+w>W||z+d>D||[R.chimney,R.chase,R.tv,R.weights,R.lamp,R.cabinet].some(b=>hit(rect,b))) issues.add(name+' overlaps a fixture or wall')
+    if(hit(rect,R.hearth)) issues.add(name+' blocks hearth')
+    for(const [a,b,u,v,m,n,r,id] of swings()){
+      const dx=Math.max(0,u===1?x-a:u===-1?a-x-w:v===0?0:m===1?x-a:a-x-w)
+      const dz=Math.max(0,v===1?z-b:v===-1?b-z-d:n===1?z-b:b-z-d)
+      if(hit(rect,[a+Math.min(0,u+m)*r,b+Math.min(0,v+n)*r,r,r])&&Math.hypot(dx,dz)<r)
+        issues.add(name+' in '+id+' swing')
+    }
+    for(const [a,b,c,e] of R.paths) if(hit(rect,[a,b,c,e])){
+      const gap=Math.max(0,a+c-x-w)
+      issues.add(name+' · '+Math.round(gap)+'″ east path '+(gap<30?'(under 30″)':'(aim for 36″)'))
+    }
+    for(const q of parts) if(p.k!==q.k){
+      const margin=q.k==='bike'?pad:0
+      if(q.bounds.some(b=>hit([x-margin,z-margin,w+2*margin,d+2*margin],b)))
+        issues.add([name,names[q.k]].sort().join(' / ')+' conflict')
+    }
+  }
+  return [...issues]
+}
+const st=R.stairs, mainArea=(area(R.carpet[0])-area(R.chimney)-area(R.chase)-area(R.hearth)-area(R.cabinet))/144,
+ hallArea=area(R.carpet[1])/144,stairArea=width=>width*(st.rect[3]+st.steps*st.rise)/144
+function estimate(s){
+  const stairs=stairArea([st.rect[2],0,st.runner][s.stairs]), net=mainArea+hallArea+stairs
+  return [mainArea,hallArea,stairs,net*.1,net*1.1]
+}
+function viewing(s){
+  const [x,z]=s.pos.seat,[tx,tz,tw,td]=R.tv
+  return Math.hypot(x-tx-tw/2,z-(s.mount?2:tz+td/2))
+}
+// Deterministic texture tiles shared by samples and WebGL.
+function fabric(type){
+  const c=document.createElement('canvas'),g=c.getContext('2d')
+  c.width=c.height=256
+  let seed=4321
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647
+  const frame=g.createImageData(256,256),pixels=frame.data
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+    const v=type===0?Math.sin(x*1.57)*16+Math.sin(y*1.57)*15:type===2?Math.sin((y+(x%64<32?x:-x))*.59)*20:type===3?Math.sin(x*.7+Math.sin(y/38))*9+Math.sin(x/5)*11:0
+    const l=Math.min(255,225+v+80*(rand()-.5))
+    const i=(y*256+x)*4
+    pixels[i]=pixels[i+1]=pixels[i+2]=l;pixels[i+3]=255
+  }
+  g.putImageData(frame,0,0)
+  return c
+}
+const samples=[0,1,2,3].map(fabric)

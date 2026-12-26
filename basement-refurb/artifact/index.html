@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basement · Refurbishment planner</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="/_basato/comments/v1.js"></script>
+</head>
+<body>
+<header data-pc-anchor="project" aria-label="Project and scenarios">
+  <div class="logo"><svg viewBox="0 0 32 32"><path d="M3 9 16 2 29 9V23L16 30 3 23ZM3 9 16 16 29 9M16 16V30M3 17 16 24 29 17"/></svg>Basement <span>Refurbishment planner</span></div>
+  <button id="scenarios"><i data-icon="stack"></i><b></b>⌄</button>
+  <button id="save" class="active"><i data-icon="save"></i>Save<span> scenario</span></button>
+</header>
+<main>
+<section id="studio" aria-label="Interactive room" data-pc-anchor="studio">
+  <canvas id="room" aria-label="Orbit the basement" data-pc-anchor="orbit"></canvas>
+  <svg id="plan" hidden aria-label="Floor plan with one foot grid" data-pc-anchor="floor-plan"></svg>
+  <nav aria-label="Views" class="float" data-pc-anchor="views"><button id="three"><i data-icon="cube"></i>3D view</button><button id="two"><i data-icon="plan"></i>Floor plan</button></nav>
+  <button id="before" class="float"><i data-icon="compare"></i>Before</button>
+  <div id="cameras" class="float bottom" data-pc-anchor="cameras">
+    <button id="prev" aria-label="Previous camera">‹</button>
+    <i data-icon="camera"></i><select id="camera" aria-label="Camera preset"></select>
+    <button id="next" aria-label="Next camera">›</button>
+  </div>
+  <div id="tools" class="float bottom" hidden data-pc-anchor="plan-tools">
+    <button id="measure"><i data-icon="ruler"></i>Measure</button><output id="distance"></output><button id="rotate"></button>
+  </div>
+  <div id="zoom" class="float" data-pc-anchor="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset camera"><i data-icon="reset"></i></button></div>
+  <small id="hint"></small>
+  <button id="issues" data-pc-anchor="clearance"></button>
+</section>
+<aside aria-label="Design controls" data-pc-anchor="design">
+  <button id="drawer" aria-label="Collapse or expand controls"></button>
+  <div id="tabs" data-pc-anchor="phases">
+    <button id="phase1"><small>PHASE 1</small>Carpet & seating</button>
+    <button id="phase2"><small>PHASE 2</small>Paint & lighting</button>
+  </div>
+  <div id="panel"></div>
+</aside>
+</main>
+<dialog aria-label="Scenarios" data-pc-anchor="dialog"><button id="close" aria-label="Close">×</button><div id="body"></div></dialog>
+<output id="toast" hidden></output>
+<script src="lib/three-0.169.0.js"></script>
+<script src="room-data.js"></script>
+<script src="model.js"></script>
+<script src="scene.js"></script>
+<script src="plan.js"></script>
+<script src="app.js"></script>
+<script src="save.js"></script>
+</body></html>
