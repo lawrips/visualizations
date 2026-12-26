@@ -134,7 +134,7 @@ function build(s){
     }
     if(id==='stringer')continue
     const hide=p=>!preset&&((['south','breastS'].includes(id)&&p.z>D)||
-      (['east','storage','entry','outer','bathSide','hall','laundryBack','closet'].includes(id)&&near(p))|| (id==='print'&&p.x>W)||
+      (['east','storage','stub','entry','entrySouth','outer','bathSide','hall','laundryBack','closet'].includes(id)&&near(p))|| (id==='print'&&p.x>R.bathX)||
       (['west','alcove','breast'].includes(id)&&p.x<0)||(id==='tv'&&p.z<0))
     parent=scene;along(0,0,length,4,trim)
     group(p=>!hide(p))
@@ -165,13 +165,13 @@ function build(s){
       }
     }else solid(0,length)
     if(id==='print'||id==='storage'){
-      const z=id==='print'?R.landing-30:st.rect[1]+74
-      box(W-1,65,z,2,21,25,dark);box(W-2,65,z,1,19,23,trim);box(W-3,65,z,.5,12,14,'#9b7461')
+      const px=id==='print'?R.bathX:W,z=id==='print'?R.bathStart+(R.landing-R.bathStart)/2:R.stairStart+72
+      box(px-1,65,z,2,21,25,dark);box(px-2,65,z,1,19,23,trim);box(px-3,65,z,.5,12,14,'#9b7461')
     }
     if(id==='storage')vent(W,R.fixtures.vent)
     if(id==='hall'){
       for(const x of R.fixtures.hall)sconce(x,R.landing,0,1,s.hall)
-      box(W+20,46,R.landing+1,7,5,1,trim);box(W+31,8,R.landing+1,3,5,1,trim)
+      box(R.bathX+18,46,R.landing+1,7,5,1,trim);box(R.bathX+28,8,R.landing+1,3,5,1,trim)
     }
   }
   function vent(x,z){
@@ -237,7 +237,7 @@ function build(s){
   box(cx+cw/2,ch+3,D-1,cw,6,2,cherry)
   for(let i=0;i<9;i++){
     const drawer=i>=6,w=drawer?R.drawerWidth:R.panel,h=drawer?(ch-4)/3:ch-4,
-      x=drawer?cx+cw-w/2:cx+(i+.5)*w,y=3+h/2+(drawer?(i-6)*h:0)
+      x=drawer?cx+w/2:cx+R.drawerWidth+(i+.5)*w,y=3+h/2+(drawer?(i-6)*h:0)
     box(x,y,cz-1,w-.6,h-.6,2,cherry,.6)
     box(x,y,cz-2,w-5,h-5,1,cherry,.4)
     ball(x+(drawer?0:(i%2?-1:1)*(w/2-2)),drawer?y:ch-6,cz-3,1.5,1.5,2,gold)
@@ -245,9 +245,9 @@ function build(s){
   const px=cx+cw/2,pz=cz+cd*.56
   cyl(px,H-9,pz,.45,18,gold);ball(px,H-20,pz,9,10,9,bulb(s.pendant));light(px,H-24,pz,s.pendant)
   ball(px-R.fixtures.lampOffset,ch+8,pz,12,14,12,bulb(s.lamps));light(px-R.fixtures.lampOffset,ch+14,pz,s.lamps)
-  for(let i=0;i<5;i++)box(px+30+i*3,ch+9,pz,2.9,15-i,9,[dark,trim,'#be8553'][i%3])
+  for(let i=0;i<5;i++)box(px+22+i*3,ch+9,pz,2.9,15-i,9,[dark,trim,'#be8553'][i%3])
   for(let i=0;i<s.cans;i++){
-    const x=W*(i%2?.73:.32),z=D*(Math.floor(i/2)+.5)/(s.cans/2)
+    const x=W*(i%2?.72:.34),z=(D-R.cabinet[3])*(Math.floor(i/2)+.5)/(s.cans/2)
     group(()=>!!preset);cyl(x,H-1,z,3,1,bulb(1))
     parent=scene;light(x,H-5,z,100,1.6)
   }

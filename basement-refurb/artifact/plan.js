@@ -1,7 +1,7 @@
 const svg=$('#plan')
 let selected='seat',tape=false,points=[],drag=null
 function plan(s){
-  const pad=24
+  const pad=30
   svg.setAttribute('viewBox',[-pad,-pad,R.edge+2*pad,D+2*pad].join(' '))
   let out='<defs><pattern id="footGrid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" stroke="#544532" stroke-opacity=".24" fill="none" stroke-width=".7"/></pattern></defs>'
   function rect([x,z,w,d],fill,stroke='none',attributes=''){
@@ -46,9 +46,11 @@ function plan(s){
   const [x,z]=s.pos.seat,tx=center(R.tv)[0],tz=s.mount?2:center(R.tv)[1]
   line(tx,tz,x,z,'#315947',1,'3 2')
   label((x+tx)/2+14,(z+tz)/2,feet(viewing(s)),'#244838')
-  line(0,-9,W,-9);line(-10,0,-10,D)
-  label(W/2,-16,feet(W)+'   ·   N ↑')
-  label(-11,D/2-7,feet(D),'#333',5)
+  line(0,-9,R.tvW,-9);line(-10,0,-10,D);line(0,D+9,W,D+9)
+  label(R.tvW/2,-17,feet(R.tvW)+'   ·   N ↑')
+  label(W/2,D+17,feet(W)+' credenza wall')
+  out+='<text x="-19" y="'+(D/2)+'" font-size="6" fill="#333" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 -19 '+(D/2)+')">'+feet(D)+'</text>'
+  out+='<text x="'+(R.edge+14)+'" y="'+((R.landing+R.stairStart)/2)+'" font-size="6" fill="#333" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 '+(R.edge+14)+' '+((R.landing+R.stairStart)/2)+')">'+feet(R.stairStart-R.landing)+'</text>'
   for(const {k,x,z,w,d,r,chaise,bounds} of pieces(s)){
     const b=R.bikeBuffer
     if(k==='bike')for(const [a,h,u,v] of bounds)rect([a-b,h-b,u+2*b,v+2*b],'#cf834b27','#b46631','stroke-dasharray="2 2"')
@@ -91,7 +93,7 @@ svg.onpointerdown=e=>{
 svg.onpointermove=e=>{
   if(!drag)return
   const [x,z]=point(e),p=design.pos[selected]
-  p[0]=Math.max(0,Math.min(W,x+drag[0]));p[1]=Math.max(0,Math.min(D,z+drag[1]))
+  p[0]=Math.max(0,Math.min(R.bathX,x+drag[0]));p[1]=Math.max(0,Math.min(D,z+drag[1]))
   plan(design);report()
 }
 svg.onlostpointercapture=()=>{if(drag){drag=null;refresh()}}

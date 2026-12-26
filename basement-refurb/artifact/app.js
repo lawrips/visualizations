@@ -13,7 +13,7 @@ const floors=['#bcad96','#ddcdb4','#aea89e','#777d81','#50504e','#9ca68f','#4759
 fabrics=['#ede1cb','#c6b496','#71755a','#595859','#34455a','#a75930'],
 floorNames=['Current beige','Warm oatmeal','Greige','Slate','Charcoal','Soft sage','Muted navy'],
 clothNames=['Bouclé','Oatmeal weave','Olive','Charcoal','Navy','Cognac leather'],
-seatNames=['Current chair-and-a-half','3-seat sofa · 86″','L-sectional · Left chaise','L-sectional · Right chaise','Sofa + accent chair','Deep modular lounger'],
+seatNames=['Current chair-and-a-half','3-seat sofa · 82″','L-sectional · Left chaise','L-sectional · Right chaise','Sofa + accent chair','Deep modular lounger'],
 palettes=[['#bda98e','#fffdf6','#f9f6ec','#783e2a'],['#e0d5c2','#fffcf0','#fffaf0','#783e2a'],['#4b554e','#c9c7bc','#3e4943','#38443f'],['#afbaad','#fffdf5','#f6f3e8','#718073']],
 moods=[[40,50,35,30],[90,70,80,95],[20,15,0,15],[90,100,95,95]],lamps=['fire','hall','pendant','lamps'],finishes=['wall','ceiling','trim','wood']
 const options=(keys,values)=>Object.fromEntries(keys.map((k,i)=>[k,values[i]]))
@@ -23,8 +23,9 @@ function starter(name,seat,type,cloth,mood,palette){
     pos:Object.fromEntries(Object.entries(R.furniture).map(([k,[x,z]])=>[k,[x,z,0]]))}
 }
 const starters=[starter('Current baseline',0,0,fabrics[3],1,0),starter('Warm oatmeal + L-sectional',2,1,fabrics[1],0,1),starter('Moody den + cognac',1,2,fabrics[5],1,2)]
-starters[1].pos.seat[0]=R.W-R.walkway-starters[1].dims[0]/2
+starters[1].pos.seat=[80,126,0]
 starters[2].carpet=floors[3]
+starters[2].pos.seat=[78,130,0]
 const copy=v=>structuredClone(v), current=()=>preview||design
 let design=copy(starters[1]),preview=null,phase=1,isPlan=!gl,dirty=false
 const images=samples.map(c=>'url('+c.toDataURL()+')')
@@ -51,7 +52,7 @@ function panel(){
     row('Texture','')
     html+='<div class="cards">'+['Berber loop','Plush pile','Herringbone'].map((v,i)=>'<button class="'+(i===s.type?'chosen':'')+'" data-key="type" data-value="'+i+'"><b style="background-color:'+s.carpet+';background-image:'+images[i]+'"></b>'+v+'</button>').join('')+'</div>'
     menu('stairs','Stair carpet',['Match carpet','Keep current','Runner'])
-    menu('rug','Area rug',['None','5 × 8 ft','8 × 10 ft','9 × 12 ft'])
+    menu('rug','Area rug',['None','5 × 7 ft','6 × 8 ft','7 × 9 ft'])
     const areas=estimate(s),units=n=>n.toFixed(1)+' ft² · '+(n/9).toFixed(1)+' yd²'
     html+='<details '+($('#panel details')?.open?'open':'')+'><summary>Est. carpet <strong>'+units(areas[4])+'</strong></summary>'
     areas.forEach((n,i)=>row(['Main room','Hallway','New stair carpet','10% waste','Total'][i],units(n)))

@@ -12,7 +12,7 @@ function swings(){
     return [x,z,vertical?0:a,vertical?a:0,nx*b,nz*b,w,id]
   })
   const [x,z]=R.cabinet
-  for(let i=0;i<6;i++) list.push([x+(i+i%2)*R.panel,z,i%2?-1:1,0,0,-1,R.panel,'cabinet'])
+  for(let i=0;i<6;i++) list.push([x+R.drawerWidth+(i+i%2)*R.panel,z,i%2?-1:1,0,0,-1,R.panel,'cabinet'])
   return list
 }
 function pieces(s){
@@ -31,7 +31,7 @@ function checks(s){
   const hit=([x,z,w,d],[a,b,c,e])=>x<a+c&&x+w>a&&z<b+e&&z+d>b
   for(const p of parts) for(const rect of p.bounds){
     const [x,z,w,d]=rect, name=names[p.k]
-    if(x<0||z<0||x+w>W||z+d>D||[R.chimney,R.chase,R.tv,R.weights,R.lamp,R.cabinet].some(b=>hit(rect,b))) issues.add(name+' overlaps a fixture or wall')
+    if(x<0||z<0||x+w>R.bathX||z+d>D||R.solids.some(b=>hit(rect,b))) issues.add(name+' overlaps a fixture or wall')
     if(hit(rect,R.hearth)) issues.add(name+' blocks hearth')
     for(const [a,b,u,v,m,n,r,id] of swings()){
       const dx=Math.max(0,u===1?x-a:u===-1?a-x-w:v===0?0:m===1?x-a:a-x-w)
@@ -51,8 +51,9 @@ function checks(s){
   }
   return [...issues]
 }
-const st=R.stairs, mainArea=(area(R.carpet[0])-area(R.chimney)-area(R.chase)-area(R.hearth)-area(R.cabinet))/144,
- hallArea=area(R.carpet[1])/144,stairArea=width=>width*(st.rect[3]+st.steps*st.rise)/144
+const st=R.stairs, chaseInMain=Math.max(0,W-R.chase[0])*R.chase[3],
+ mainArea=(area(R.carpet[0])+area(R.carpet[1])-area(R.chimney)-chaseInMain-area(R.hearth)-area(R.cabinet))/144,
+ hallArea=area(R.carpet[2])/144,stairArea=width=>width*(st.rect[3]+st.steps*st.rise)/144
 function estimate(s){
   const stairs=stairArea([st.rect[2],0,st.runner][s.stairs]), net=mainArea+hallArea+stairs
   return [mainArea,hallArea,stairs,net*.1,net*1.1]
